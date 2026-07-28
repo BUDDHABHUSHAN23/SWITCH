@@ -1,11 +1,12 @@
-import * as path from "path";
-
 /**
  * Files matching any of these patterns are NEVER sent to an AI provider,
  * even if a stack trace referenced them. This is the last line of defence
  * before source contents leave the machine — err on the side of blocking.
  *
  * Pure module (no vscode import) so it can be unit-tested in plain node.
+ * Paths from either OS are handled — a Windows path may reach a Linux relay
+ * via the wire, so we split on both separators rather than trusting
+ * path.basename's platform-specific behaviour.
  */
 const SENSITIVE_BASENAMES: readonly RegExp[] = [
   /^\.env(\..+)?$/i,
@@ -38,7 +39,7 @@ const SECRET_LINE_PATTERNS: readonly RegExp[] = [
 ];
 
 export function isSensitivePath(filePath: string): boolean {
-  const base = path.basename(filePath);
+  const base = filePath.split(/[\\/]/).pop() ?? "";
   if (SENSITIVE_BASENAMES.some((rx) => rx.test(base))) return true;
   const norm = filePath.toLowerCase();
   return SENSITIVE_PATH_MARKERS.some((marker) => norm.includes(marker.toLowerCase()));
