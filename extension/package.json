@@ -1,6 +1,6 @@
 {
   "name": "mobile-vs",
-  "displayName": "Mobile VS",
+  "displayName": "Switch",
   "description": "Your phone as another screen in your VS Code setup — quick-run commands and push notifications when they finish.",
   "version": "0.1.0",
   "publisher": "buddhabhushan",
@@ -12,34 +12,60 @@
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "mobileVs.pairDevice", "title": "Mobile VS: Pair Phone" },
-      { "command": "mobileVs.showStatus", "title": "Mobile VS: Show Connection Status" },
-      { "command": "mobileVs.manageDevices", "title": "Mobile VS: Manage Paired Devices" },
-      { "command": "mobileVs.refreshScripts", "title": "Mobile VS: Refresh Command List" }
+      { "command": "switch.pairDevice", "title": "Switch: Pair Phone" },
+      { "command": "switch.showStatus", "title": "Switch: Show Connection Status" },
+      { "command": "switch.manageDevices", "title": "Switch: Manage Paired Devices" },
+      { "command": "switch.refreshScripts", "title": "Switch: Refresh Command List" },
+      { "command": "mobileVs.pairDevice", "title": "Switch: Pair Phone (legacy id)" },
+      { "command": "mobileVs.showStatus", "title": "Switch: Show Connection Status (legacy id)" },
+      { "command": "mobileVs.manageDevices", "title": "Switch: Manage Paired Devices (legacy id)" },
+      { "command": "mobileVs.refreshScripts", "title": "Switch: Refresh Command List (legacy id)" }
     ],
     "configuration": {
-      "title": "Mobile VS",
+      "title": "Switch",
       "properties": {
-        "mobileVs.relayUrl": {
+        "switch.relayUrl": {
           "type": "string",
           "default": "ws://localhost:8787",
-          "description": "WebSocket URL of the Mobile VS relay server. Defaults to the local dev relay; change for production."
+          "description": "WebSocket URL of the Switch relay server. Defaults to the local dev relay; change for production."
         },
-        "mobileVs.notifyOnExitCode": {
+        "switch.notifyOnExitCode": {
           "type": "string",
           "enum": ["always", "failure", "never"],
           "default": "always",
           "description": "When to push a notification after a terminal command finishes."
         },
-        "mobileVs.tailLines": {
+        "switch.tailLines": {
           "type": "number",
           "default": 40,
           "description": "How many trailing lines of output to send on command failure."
         },
-        "mobileVs.allowRawCommands": {
+        "switch.allowRawCommands": {
           "type": "boolean",
           "default": false,
           "description": "Allow the phone to run arbitrary shell strings, not just entries from the workspace allowlist. Off by default."
+        },
+        "mobileVs.relayUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "**Deprecated.** Use `#switch.relayUrl#` instead. This key is still read for backward compatibility.",
+          "deprecationMessage": "Use switch.relayUrl instead."
+        },
+        "mobileVs.notifyOnExitCode": {
+          "type": "string",
+          "enum": ["always", "failure", "never"],
+          "markdownDescription": "**Deprecated.** Use `#switch.notifyOnExitCode#` instead.",
+          "deprecationMessage": "Use switch.notifyOnExitCode instead."
+        },
+        "mobileVs.tailLines": {
+          "type": "number",
+          "markdownDescription": "**Deprecated.** Use `#switch.tailLines#` instead.",
+          "deprecationMessage": "Use switch.tailLines instead."
+        },
+        "mobileVs.allowRawCommands": {
+          "type": "boolean",
+          "markdownDescription": "**Deprecated.** Use `#switch.allowRawCommands#` instead.",
+          "deprecationMessage": "Use switch.allowRawCommands instead."
         }
       }
     }

@@ -27,12 +27,12 @@ export class StatusBar {
       vscode.StatusBarAlignment.Right,
       100,
     );
-    this.item.name = "Mobile VS";
-    this.item.command = "mobileVs.showStatus";
+    this.item.name = "Switch";
+    this.item.command = "switch.showStatus";
     this.item.tooltip = new vscode.MarkdownString(
-      "**Mobile VS** — click for connection status.\n\n" +
-        "- `Mobile VS: Pair Phone` to add a device\n" +
-        "- `Mobile VS: Manage Paired Devices` to unpair",
+      "**Switch** — click for connection status.\n\n" +
+        "- `Switch: Pair Phone` to add a device\n" +
+        "- `Switch: Manage Paired Devices` to unpair",
     );
     this.render();
     this.item.show();
@@ -50,7 +50,7 @@ export class StatusBar {
   private render(): void {
     const { connection, pairedDevices, workspace, runningCommand } = this.state;
     const icon = ICONS[connection];
-    const parts: string[] = [icon, "Mobile VS"];
+    const parts: string[] = [icon, "Switch"];
     if (workspace) parts.push(`· ${workspace}`);
     if (pairedDevices > 0) parts.push(`· ${pairedDevices} device${pairedDevices === 1 ? "" : "s"}`);
     if (runningCommand) parts.push(`· running: ${truncate(runningCommand, 24)}`);

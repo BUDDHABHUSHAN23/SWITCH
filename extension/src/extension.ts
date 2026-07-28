@@ -9,6 +9,7 @@ import { PromptDetector } from "./promptDetector";
 import { parseHits } from "./hitParser";
 import { bundleContext } from "./contextBundler";
 import { StatusBar } from "./statusBar";
+import { getSwitchConfig } from "./config";
 import { ulid } from "ulid";
 import {
   CmdEndPayload,
@@ -38,9 +39,10 @@ const prompts = new Map<string, PromptDetector>();
 const openPrompts = new Map<string, { terminalId: string }>();
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  output = vscode.window.createOutputChannel("Mobile VS");
+  output = vscode.window.createOutputChannel("Switch");
   context.subscriptions.push(output);
   deviceStore = new DeviceStore(context);
+  await deviceStore.migrateFromLegacyKeys(output);
 
   statusBar = new StatusBar();
   context.subscriptions.push({ dispose: () => statusBar.dispose() });
@@ -85,24 +87,36 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.onDidEndTerminalShellExecution((e) => onCmdEnd(e)),
     vscode.workspace.onDidChangeWorkspaceFolders(() => refreshWorkspace()),
     vscode.workspace.onDidSaveTextDocument((doc) => {
-      if (doc.uri.fsPath.endsWith("package.json") ||
-          doc.uri.fsPath.endsWith("Makefile") ||
-          doc.uri.fsPath.endsWith("mobile-vs.json")) {
+      const p = doc.uri.fsPath;
+      if (p.endsWith("package.json") ||
+          p.endsWith("Makefile") ||
+          p.endsWith("switch.json") ||
+          p.endsWith("mobile-vs.json")) {
         refreshWorkspace();
       }
     }),
-    vscode.commands.registerCommand("mobileVs.pairDevice", async () => {
+    ...registerDualCommand("pairDevice", async () => {
       await runPairFlow(deviceStore, output);
       relay?.reconnect();
     }),
-    vscode.commands.registerCommand("mobileVs.showStatus", () => {
+    ...registerDualCommand("showStatus", () => {
       const state = relay?.state ?? "disconnected";
       const ws = workspace?.info.name ?? "no workspace";
-      vscode.window.showInformationMessage(`Mobile VS: ${state} · ${ws}`);
+      vscode.window.showInformationMessage(`Switch: ${state} · ${ws}`);
     }),
-    vscode.commands.registerCommand("mobileVs.manageDevices", () => manageDevices()),
-    vscode.commands.registerCommand("mobileVs.refreshScripts", () => refreshWorkspace()),
+    ...registerDualCommand("manageDevices", () => manageDevices()),
+    ...registerDualCommand("refreshScripts", () => refreshWorkspace()),
   );
+}
+
+function registerDualCommand(
+  name: string,
+  handler: (...args: unknown[]) => unknown,
+): vscode.Disposable[] {
+  return [
+    vscode.commands.registerCommand(`switch.${name}`, handler),
+    vscode.commands.registerCommand(`mobileVs.${name}`, handler),
+  ];
 }
 
 export function deactivate(): void {
@@ -131,7 +145,7 @@ async function refreshWorkspace(): Promise<void> {
 function tailFor(terminalId: string): TailBuffer {
   let t = tails.get(terminalId);
   if (!t) {
-    const limit = vscode.workspace.getConfiguration("mobileVs").get<number>("tailLines", 40);
+    const limit = getSwitchConfig<number>("tailLines", 40);
     t = new TailBuffer(limit);
     tails.set(terminalId, t);
   }
@@ -235,9 +249,7 @@ function onCmdEnd(e: vscode.TerminalShellExecutionEndEvent): void {
     void sendTailWithContext(terminalId, lines, hits);
   }
 
-  const policy = vscode.workspace
-    .getConfiguration("mobileVs")
-    .get<string>("notifyOnExitCode", "always");
+  const policy = getSwitchConfig<string>("notifyOnExitCode", "always");
   const shouldNotify =
     policy === "always" || (policy === "failure" && failed);
   if (shouldNotify) {
@@ -295,9 +307,7 @@ async function handleRelayMessage(env: Envelope): Promise<void> {
 }
 
 async function handleCmdRun(payload: CmdRunPayload): Promise<void> {
-  const allowRaw = vscode.workspace
-    .getConfiguration("mobileVs")
-    .get<boolean>("allowRawCommands", false);
+  const allowRaw = getSwitchConfig<boolean>("allowRawCommands", false);
   let runString: string | null = null;
   if (payload.scriptId && workspace) {
     runString = workspace.resolveRun(payload.scriptId);
@@ -313,7 +323,7 @@ async function handleCmdRun(payload: CmdRunPayload): Promise<void> {
     if (!allowRaw) {
       relay?.send("error", {
         code: "run.raw_disabled",
-        message: "raw commands are disabled — enable mobileVs.allowRawCommands",
+        message: "raw commands are disabled — enable switch.allowRawCommands",
         retriable: false,
       });
       return;
@@ -324,7 +334,7 @@ async function handleCmdRun(payload: CmdRunPayload): Promise<void> {
 
   const terminal =
     findTerminalById(payload.terminalId) ??
-    vscode.window.createTerminal({ name: "Mobile VS" });
+    vscode.window.createTerminal({ name: "Switch" });
   terminal.show(true);
   terminal.sendText(runString, true);
 }
@@ -382,7 +392,7 @@ async function handleEditApply(payload: EditApplyPayload): Promise<void> {
       }
 
       const choice = await vscode.window.showInformationMessage(
-        `Mobile VS wants to edit ${vscode.workspace.asRelativePath(uri)} (${preview.changedLines} lines).`,
+        `Switch wants to edit ${vscode.workspace.asRelativePath(uri)} (${preview.changedLines} lines).`,
         { modal: true, detail: preview.preview },
         "Apply",
         "Reject",
@@ -506,7 +516,7 @@ function findTerminalById(terminalId?: string): vscode.Terminal | undefined {
 async function manageDevices(): Promise<void> {
   const devices = deviceStore.getDevices();
   if (devices.length === 0) {
-    vscode.window.showInformationMessage("Mobile VS: no paired devices yet.");
+    vscode.window.showInformationMessage("Switch: no paired devices yet.");
     return;
   }
   const pick = await vscode.window.showQuickPick(
@@ -519,5 +529,5 @@ async function manageDevices(): Promise<void> {
   );
   if (!pick) return;
   await deviceStore.removeDevice(pick.id);
-  vscode.window.showInformationMessage(`Mobile VS: unpaired ${pick.label}.`);
+  vscode.window.showInformationMessage(`Switch: unpaired ${pick.label}.`);
 }

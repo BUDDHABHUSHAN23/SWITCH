@@ -9,6 +9,7 @@ import {
   PROTOCOL_VERSION,
 } from "./protocol";
 import { validateFrame } from "./validate";
+import { getSwitchConfig } from "./config";
 
 type State = "disconnected" | "connecting" | "connected";
 
@@ -41,8 +42,7 @@ export class RelayClient {
   }
 
   private async _connect(): Promise<void> {
-    const cfg = vscode.workspace.getConfiguration("mobileVs");
-    const url = cfg.get<string>("relayUrl", "");
+    const url = getSwitchConfig<string>("relayUrl", "");
     if (!url) {
       this.log("relay URL not configured");
       this.state = "disconnected";
@@ -50,7 +50,7 @@ export class RelayClient {
     }
     const hello = await this.getHello();
     if (!hello) {
-      this.log("no device token yet — run 'Mobile VS: Pair Phone'");
+      this.log("no device token yet — run 'Switch: Pair Phone'");
       this.state = "disconnected";
       return;
     }

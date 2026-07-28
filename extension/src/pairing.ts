@@ -4,6 +4,7 @@ import * as http from "http";
 import { URL } from "url";
 import { DeviceStore } from "./deviceStore";
 import { snapshotWorkspace } from "./workspace";
+import { getSwitchConfig } from "./config";
 
 interface PairInitResponse {
   code: string;
@@ -15,17 +16,16 @@ export async function runPairFlow(
   store: DeviceStore,
   output: vscode.OutputChannel,
 ): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration("mobileVs");
-  const relayUrl = cfg.get<string>("relayUrl", "");
+  const relayUrl = getSwitchConfig<string>("relayUrl", "");
   if (!relayUrl) {
     vscode.window.showErrorMessage(
-      "Mobile VS: set mobileVs.relayUrl in settings before pairing.",
+      "Switch: set switch.relayUrl in settings before pairing.",
     );
     return;
   }
   const ws = await snapshotWorkspace();
   if (!ws) {
-    vscode.window.showErrorMessage("Mobile VS: open a folder before pairing.");
+    vscode.window.showErrorMessage("Switch: open a folder before pairing.");
     return;
   }
 
@@ -38,7 +38,7 @@ export async function runPairFlow(
     });
   } catch (err) {
     vscode.window.showErrorMessage(
-      `Mobile VS: pairing failed — ${(err as Error).message}`,
+      `Switch: pairing failed — ${(err as Error).message}`,
     );
     return;
   }
@@ -46,7 +46,7 @@ export async function runPairFlow(
   output.appendLine(`[pair] code ${response.code} — expires in ${response.expiresIn}s`);
 
   const pick = await vscode.window.showInformationMessage(
-    `Mobile VS pairing code: ${response.code}. Enter this in the phone app within ${Math.floor(response.expiresIn / 60)} minutes.`,
+    `Switch pairing code: ${response.code}. Enter this in the phone app within ${Math.floor(response.expiresIn / 60)} minutes.`,
     "Copy code",
     "Show QR link",
   );
@@ -60,7 +60,7 @@ export async function runPairFlow(
   const token = await pollForToken(httpUrl, response.code);
   if (!token) return;
   await store.setToken(token);
-  vscode.window.showInformationMessage("Mobile VS: phone paired.");
+  vscode.window.showInformationMessage("Switch: phone paired.");
 }
 
 async function pollForToken(

@@ -77,21 +77,26 @@ async function readMakeTargets(
 async function readUserCommands(
   folder: vscode.WorkspaceFolder,
 ): Promise<Array<[string, string]>> {
-  try {
-    const uri = vscode.Uri.file(
-      path.join(folder.uri.fsPath, ".vscode", "mobile-vs.json"),
-    );
-    const bytes = await vscode.workspace.fs.readFile(uri);
-    const json = JSON.parse(Buffer.from(bytes).toString("utf8"));
-    const arr = json.commands;
-    if (!Array.isArray(arr)) return [];
-    return arr
-      .filter(
-        (c) =>
-          c && typeof c.label === "string" && typeof c.run === "string",
-      )
-      .map((c) => [c.id ?? c.label, c.run] as [string, string]);
-  } catch {
-    return [];
+  // Prefer .vscode/switch.json; fall back to the legacy .vscode/mobile-vs.json.
+  const candidates = ["switch.json", "mobile-vs.json"];
+  for (const name of candidates) {
+    try {
+      const uri = vscode.Uri.file(
+        path.join(folder.uri.fsPath, ".vscode", name),
+      );
+      const bytes = await vscode.workspace.fs.readFile(uri);
+      const json = JSON.parse(Buffer.from(bytes).toString("utf8"));
+      const arr = json.commands;
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter(
+          (c) =>
+            c && typeof c.label === "string" && typeof c.run === "string",
+        )
+        .map((c) => [c.id ?? c.label, c.run] as [string, string]);
+    } catch {
+      /* try next candidate */
+    }
   }
+  return [];
 }

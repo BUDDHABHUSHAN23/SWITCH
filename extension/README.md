@@ -1,8 +1,8 @@
 # Switch — VS Code Extension
 
-> Product name: **Switch** (formerly Mobile VS). The `mobileVs.*` settings and `Mobile VS: …` command palette entries below still reflect the code as it stands; renames land with the code sweep.
-
 The desktop half of Switch. Hooks terminal execution events, exposes the workspace's runnable commands to your phone, and pushes notifications when commands finish.
+
+> Renamed from Mobile VS. Both `switch.*` and `mobileVs.*` config keys are accepted (new wins); both `switch.pairDevice` and `mobileVs.pairDevice` command ids are registered so existing keybindings keep working; device tokens migrate silently on first activation. Legacy keys are marked deprecated in the Settings UI.
 
 ## Development
 
@@ -12,7 +12,7 @@ npm run watch    # in one terminal
 # Press F5 in VS Code to launch the extension dev host
 ```
 
-Point `mobileVs.relayUrl` at your local relay (`ws://localhost:8787` in dev) and run **Mobile VS: Pair Phone** from the command palette.
+Point `switch.relayUrl` at your local relay (`ws://localhost:8787` in dev) and run **Switch: Pair Phone** from the command palette.
 
 ## Files
 

@@ -36,6 +36,11 @@
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Guarantee the HTML `hidden` attribute wins even when explicit
+   `display: flex/grid/…` is set on the element via CSS. Without this,
+   `.onboarding { display: flex }` overrides `hidden` and the element
+   stays visible under the home screen. */
+[hidden] { display: none !important; }
 
 html, body {
   min-height: 100vh;
