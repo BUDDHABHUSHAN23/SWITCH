@@ -1,0 +1,44 @@
+# Boots the Mobile VS relay locally with sensible prod-ish defaults.
+# Usage:
+#   docker compose up --build       # start
+#   docker compose logs -f relay    # tail structured JSON logs
+#   docker compose down             # stop
+#
+# For production: set ANTHROPIC_API_KEY and ALLOWED_ORIGINS to a locked list,
+# and put a TLS-terminating reverse proxy (Caddy, nginx, Traefik) in front.
+
+services:
+  relay:
+    build:
+      context: .
+      dockerfile: relay/Dockerfile
+    image: mobilevs/relay:latest
+    container_name: mobilevs-relay
+    restart: unless-stopped
+    ports:
+      - "${MOBILEVS_PORT:-8787}:8787"
+    environment:
+      PORT: "8787"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      LOG_FORMAT: "${LOG_FORMAT:-json}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-*}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

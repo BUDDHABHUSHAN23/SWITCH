@@ -1,0 +1,2246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Mobile VS — Phone Simulator</title>
+<style>
+/* Liquid Glass — translucent materials with backdrop blur, layered depth,
+   colored aura per state, Dynamic-Island-style running banner. */
+:root {
+  --accent: #0A84FF;
+  --green:  #30D158;
+  --red:    #FF453A;
+  --orange: #FF9F0A;
+  --yellow: #FFD60A;
+  --purple: #BF5AF2;
+  --pink:   #FF375F;
+  --teal:   #64D2FF;
+
+  --glass-1: rgba(255, 255, 255, 0.06);
+  --glass-2: rgba(255, 255, 255, 0.10);
+  --glass-3: rgba(255, 255, 255, 0.14);
+  --stroke:  rgba(255, 255, 255, 0.12);
+  --stroke-2: rgba(255, 255, 255, 0.20);
+
+  --text:   rgba(255, 255, 255, 0.98);
+  --text-2: rgba(255, 255, 255, 0.62);
+  --text-3: rgba(255, 255, 255, 0.36);
+
+  --r-lg: 26px;
+  --r-md: 18px;
+  --r-sm: 12px;
+
+  font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100vh;
+  color: var(--text);
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 900px at 12% -8%,  #6A26E5 0%, transparent 45%),
+    radial-gradient( 900px 700px at 100% 12%, #FF375F 0%, transparent 42%),
+    radial-gradient(1100px 900px at 62% 105%, #00E0FF 0%, transparent 50%),
+    linear-gradient(180deg, #0a0620 0%, #06040f 100%);
+  background-attachment: fixed;
+}
+body {
+  display: flex; justify-content: center; align-items: center;
+  padding: 30px 16px;
+  min-height: 100vh;
+}
+/* Subtle grain — sells the material a bit more */
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.03) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,0.02) 0%, transparent 40%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.phone {
+  width: 400px; height: 820px;
+  border-radius: 54px;
+  background: rgba(10, 8, 20, 0.66);
+  backdrop-filter: blur(50px) saturate(200%);
+  -webkit-backdrop-filter: blur(50px) saturate(200%);
+  box-shadow:
+    0 60px 120px -20px rgba(0, 0, 0, 0.75),
+    0 30px 60px -30px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+}
+
+.notch {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  min-width: 128px; height: 32px;
+  padding: 0 16px;
+  background: rgba(0, 0, 0, 0.85);
+  border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.notch .status { color: var(--text-2); font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+.notch .status .ok   { color: var(--green); }
+.notch .status .warn { color: var(--yellow); }
+.notch .status .err  { color: var(--red); }
+
+.ws-tabs {
+  display: flex; gap: 6px;
+  padding: 62px 16px 6px;
+  overflow-x: auto; scrollbar-width: none;
+  flex-shrink: 0;
+}
+.ws-tabs::-webkit-scrollbar { display: none; }
+.ws-tab {
+  padding: 7px 14px;
+  border-radius: 100px;
+  background: var(--glass-1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--stroke);
+  color: var(--text-2);
+  font-size: 12px; font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.ws-tab .icon { width: 12px; height: 12px; }
+.ws-tab:hover { background: var(--glass-2); }
+.ws-tab:active { transform: scale(0.96); }
+.ws-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.ws-tab.online .dot {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.6);
+}
+.ws-tab.active {
+  background: var(--glass-3);
+  color: var(--text);
+  border-color: var(--stroke-2);
+}
+.ws-tab.add { padding: 7px 12px; }
+.ws-tab .add-plus { font-size: 15px; font-weight: 300; line-height: 1; }
+
+.app {
+  flex: 1; overflow-y: auto;
+  padding: 8px 16px 16px;
+  scrollbar-width: none;
+}
+.app.pairing { padding-top: 62px; }
+.app::-webkit-scrollbar { display: none; }
+
+.card {
+  background: var(--glass-1);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  padding: 16px;
+  margin-bottom: 10px;
+  position: relative;
+  overflow: hidden;
+}
+/* Glass edge highlight — sells the material */
+.card::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  pointer-events: none;
+}
+.card h3 {
+  margin: 0 0 10px;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-3);
+}
+
+.pair input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  margin-bottom: 8px;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.pair input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 3px rgba(10,132,255,0.15);
+}
+.pair input::placeholder { color: var(--text-3); }
+
+.pair button, .btn {
+  width: 100%;
+  background: linear-gradient(180deg, #0A84FF, #0064D2);
+  color: white; border: none;
+  padding: 13px;
+  border-radius: 12px;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  box-shadow: 0 8px 20px -8px rgba(10, 132, 255, 0.55), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.pair button:hover, .btn:hover { filter: brightness(1.08); }
+.pair button:active, .btn:active { transform: scale(0.98); }
+.pair button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.error { color: var(--red); font-size: 12px; margin: 6px 0; }
+.ok { color: var(--green); font-size: 12px; margin: 6px 0; }
+
+.workspace .name { font-size: 15px; font-weight: 600; color: var(--text); }
+.workspace .path {
+  font-size: 11px; color: var(--text-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  margin-top: 3px;
+}
+.workspace .git {
+  display: flex; gap: 12px; margin-top: 10px;
+  font-size: 12px; color: var(--text-2);
+}
+
+/* Ambient card — hero with colored aura */
+.ambient {
+  padding: 18px;
+  border-radius: var(--r-md);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 14px;
+  position: relative; overflow: hidden;
+  background: rgba(15, 15, 30, 0.5);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid var(--stroke);
+  isolation: isolate;
+  transition: border-color 0.3s ease;
+}
+.ambient::before {
+  content: "";
+  position: absolute;
+  top: -60%; left: -20%;
+  width: 340px; height: 340px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  z-index: -1;
+  pointer-events: none;
+  transition: background 0.4s ease;
+}
+.ambient::after {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  pointer-events: none;
+}
+.ambient.idle    { border-color: rgba(255,255,255,0.08); }
+.ambient.idle::before    { background: rgba(140, 140, 160, 0.4); }
+.ambient.running { border-color: rgba(10, 132, 255, 0.35); }
+.ambient.running::before { background: rgba(10, 132, 255, 0.55); }
+.ambient.passing { border-color: rgba(48, 209, 88, 0.35); }
+.ambient.passing::before { background: rgba(48, 209, 88, 0.5); }
+.ambient.failing { border-color: rgba(255, 69, 58, 0.35); }
+.ambient.failing::before { background: rgba(255, 69, 58, 0.5); }
+
+.ambient .dot {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0; color: white;
+  box-shadow: 0 4px 12px -2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.ambient.idle    .dot { background: linear-gradient(135deg, #8E8E93, #636366); }
+.ambient.running .dot {
+  background: linear-gradient(135deg, #0A84FF, #5E5CE6);
+  animation: pulse 2s ease-in-out infinite;
+}
+.ambient.passing .dot { background: linear-gradient(135deg, #30D158, #248A3D); }
+.ambient.failing .dot { background: linear-gradient(135deg, #FF453A, #FF375F); }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 4px 12px -2px rgba(10,132,255,0.4), 0 0 0 0 rgba(10,132,255,0.35), inset 0 1px 0 rgba(255,255,255,0.25); }
+  50%      { box-shadow: 0 4px 12px -2px rgba(10,132,255,0.6), 0 0 0 12px rgba(10,132,255,0),    inset 0 1px 0 rgba(255,255,255,0.25); }
+}
+
+.ambient-body { flex: 1; min-width: 0; }
+.ambient .name { font-weight: 600; font-size: 15px; color: var(--text); }
+.ambient .pill {
+  display: inline-block;
+  padding: 3px 8px; border-radius: 6px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.6px;
+  color: white; margin-left: 8px; vertical-align: middle;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.ambient.idle    .pill { background: rgba(142,142,147,0.9); }
+.ambient.running .pill { background: rgba(10,132,255,0.9); }
+.ambient.passing .pill { background: rgba(48,209,88,0.9); }
+.ambient.failing .pill { background: rgba(255,69,58,0.9); }
+.ambient .subtitle {
+  font-size: 12px; color: var(--text-2); margin-top: 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "SF Mono", Consolas, monospace;
+}
+
+/* Running banner — Dynamic Island expansion */
+.running-banner {
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 100px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 12px;
+  font-family: "SF Mono", Consolas, monospace; font-size: 12px;
+  color: white;
+  box-shadow: 0 8px 24px -12px rgba(0,0,0,0.6);
+}
+.banner-cmd {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.running-banner .spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.15);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  background: var(--glass-2);
+  backdrop-filter: blur(15px) saturate(180%);
+  -webkit-backdrop-filter: blur(15px) saturate(180%);
+  border: 1px solid var(--stroke);
+  padding: 8px 14px;
+  border-radius: 100px;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.chip:hover {
+  background: rgba(10, 132, 255, 0.85);
+  border-color: rgba(10, 132, 255, 0.9);
+  transform: translateY(-1px);
+}
+.chip:active { transform: scale(0.96); }
+
+.cmd {
+  background: var(--glass-1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  display: flex; align-items: flex-start; gap: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.cmd:hover { background: var(--glass-2); }
+.cmd .icon {
+  width: 20px; height: 20px;
+  flex-shrink: 0; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.cmd .body { flex: 1; min-width: 0; }
+.cmd .line {
+  font-family: "SF Mono", Consolas, monospace; font-size: 12px;
+  color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cmd .meta { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+.cmd.failed  .icon { color: var(--red); }
+.cmd.passed  .icon { color: var(--green); }
+.cmd.running .icon { color: var(--accent); }
+.cmd .tail {
+  display: none; margin-top: 10px;
+  background: rgba(0,0,0,0.55);
+  color: #a0f0a0;
+  font-family: "SF Mono", monospace; font-size: 10px;
+  padding: 10px; border-radius: 8px;
+  white-space: pre-wrap; word-break: break-all;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.cmd.expanded .tail, .cmd.expanded .hits, .cmd.expanded .ai-fix { display: block; }
+.cmd .hits { display: none; margin-top: 10px; }
+
+.hit {
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.24);
+  padding: 10px 12px; border-radius: 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.hit:hover { background: rgba(10, 132, 255, 0.2); transform: translateX(2px); }
+.hit .file { font-family: "SF Mono", monospace; font-weight: 600; color: #64B5F6; }
+.hit .snip {
+  color: var(--text-2); font-family: "SF Mono", monospace;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px;
+}
+
+.cmd .ai-fix { display: none; margin-top: 10px; }
+.cmd .ai-fix .ask {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #BF5AF2, #0A84FF);
+  color: white; border: none;
+  border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 8px 20px -8px rgba(191, 90, 242, 0.55), inset 0 1px 0 rgba(255,255,255,0.2);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.cmd .ai-fix .ask:hover { filter: brightness(1.08); }
+.cmd .ai-fix .ask:active { transform: scale(0.98); }
+.cmd .ai-fix .ask:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.diff-block {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  font-family: "SF Mono", monospace;
+  font-size: 10px;
+  max-height: 220px; overflow-y: auto;
+}
+.diff-block .summary {
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.diff-block .file-hdr { color: var(--accent); margin: 10px 0 6px; font-weight: 600; }
+.diff-block pre { margin: 0; white-space: pre-wrap; word-break: break-all; color: var(--text-2); }
+.diff-block .add  { color: #6cf28a; }
+.diff-block .del  { color: #FF6B6B; }
+.diff-block .hunk { color: var(--text-3); }
+
+.diff-actions { display: flex; gap: 8px; margin-top: 10px; }
+.diff-actions button {
+  flex: 1; padding: 10px;
+  border-radius: 10px; border: none;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.diff-actions button:active { transform: scale(0.98); }
+.diff-actions .apply {
+  background: linear-gradient(180deg, #30D158, #248A3D);
+  color: white;
+  box-shadow: 0 6px 16px -8px rgba(48, 209, 88, 0.55), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.diff-actions .reject {
+  background: var(--glass-2);
+  color: var(--text);
+  border: 1px solid var(--stroke);
+}
+
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none; justify-content: center; align-items: flex-end;
+}
+.overlay.show { display: flex; }
+.sheet {
+  background: rgba(30, 30, 40, 0.72);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-bottom: none;
+  width: 100%;
+  padding: 24px 18px 30px;
+  border-radius: 24px 24px 0 0;
+  position: relative;
+  box-shadow: 0 -20px 40px -10px rgba(0,0,0,0.4);
+}
+.sheet::before {
+  content: "";
+  display: block;
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.22);
+  border-radius: 2px;
+  margin: -14px auto 16px;
+}
+.sheet h4 {
+  margin: 0 0 14px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; color: var(--text);
+}
+.sheet .promptbox {
+  background: rgba(0,0,0,0.6);
+  color: #a0f0a0;
+  font-family: "SF Mono", monospace;
+  font-size: 12px;
+  padding: 12px; border-radius: 10px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.sheet .yn { display: flex; gap: 10px; }
+.sheet .yn button {
+  flex: 1; padding: 16px;
+  border-radius: 12px; border: none;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  color: white;
+  font-family: inherit;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.sheet .yn button:active { transform: scale(0.97); }
+.sheet .yn .yes {
+  background: linear-gradient(180deg, #30D158, #248A3D);
+  box-shadow: 0 8px 20px -8px rgba(48, 209, 88, 0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.sheet .yn .no {
+  background: linear-gradient(180deg, #FF453A, #C41E3A);
+  box-shadow: 0 8px 20px -8px rgba(255, 69, 58, 0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.sheet .textrow { display: flex; gap: 8px; }
+.sheet .textrow input {
+  flex: 1; padding: 14px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text);
+  font-size: 14px; font-family: inherit;
+}
+.sheet .textrow input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(10,132,255,0.15);
+}
+.sheet .textrow button {
+  padding: 12px 20px;
+  background: linear-gradient(180deg, #0A84FF, #0064D2);
+  color: white; border: none;
+  border-radius: 10px;
+  font-weight: 600; cursor: pointer;
+  font-family: inherit;
+}
+
+.log-btn {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--glass-2);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  color: var(--text);
+  border: 1px solid var(--stroke);
+  border-radius: 100px;
+  padding: 8px 16px;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease;
+  z-index: 300;
+}
+.log-btn:hover { background: var(--glass-3); }
+.log {
+  position: fixed; bottom: 60px; right: 20px;
+  width: 420px; height: 320px;
+  background: rgba(10, 10, 20, 0.85);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  color: #a0f0a0;
+  font-family: "SF Mono", monospace;
+  font-size: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  overflow-y: auto;
+  display: none;
+  border: 1px solid rgba(255,255,255,0.06);
+  white-space: pre-wrap;
+  z-index: 300;
+}
+.log.show { display: block; }
+
+/* ─── Toasts ───────────────────────────────────────────────────────────── */
+.toast-host {
+  position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+  z-index: 250;
+  display: flex; flex-direction: column; gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  width: calc(100% - 32px);
+  max-width: 340px;
+}
+.toast {
+  background: rgba(30, 30, 45, 0.85);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  border: 1px solid var(--stroke);
+  box-shadow: 0 12px 32px -12px rgba(0,0,0,0.5);
+  animation: toast-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+  pointer-events: auto;
+}
+.toast.leaving { animation: toast-out 0.2s ease forwards; }
+.toast .toast-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: white;
+}
+.toast .toast-icon .icon { width: 13px; height: 13px; stroke-width: 2; }
+.toast.info    .toast-icon { background: var(--accent); }
+.toast.error   .toast-icon { background: var(--red); }
+.toast.success .toast-icon { background: var(--green); }
+.toast .msg { flex: 1; word-break: break-word; }
+@keyframes toast-in {
+  from { transform: translateY(-8px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes toast-out {
+  to { transform: translateY(-8px); opacity: 0; }
+}
+
+/* ─── Reconnect banner ─────────────────────────────────────────────────── */
+.reconnect-banner {
+  display: none;
+  background: rgba(255, 159, 10, 0.14);
+  border: 1px solid rgba(255, 159, 10, 0.35);
+  color: var(--orange);
+  padding: 8px 14px;
+  border-radius: 100px;
+  font-size: 12px; font-weight: 600;
+  align-items: center; gap: 8px;
+  margin-bottom: 10px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.reconnect-banner.show { display: flex; }
+.reconnect-banner .spinner {
+  width: 12px; height: 12px;
+  border: 2px solid rgba(255, 159, 10, 0.2);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ─── Welcome (empty state before pairing) ─────────────────────────────── */
+.welcome {
+  text-align: center;
+  padding: 30px 8px 20px;
+  color: var(--text-2);
+}
+.welcome .hero {
+  width: 76px; height: 76px;
+  margin: 0 auto 18px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #BF5AF2, #0A84FF, #64D2FF);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px;
+  box-shadow: 0 20px 40px -12px rgba(10, 132, 255, 0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.welcome h2 {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  letter-spacing: -0.3px;
+}
+.welcome p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  max-width: 260px;
+  margin: 0 auto 16px;
+}
+.welcome .steps {
+  text-align: left;
+  background: var(--glass-1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--text-2);
+  counter-reset: step;
+}
+.welcome .steps div {
+  padding: 6px 0 6px 26px;
+  position: relative;
+}
+.welcome .steps div::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0; top: 6px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: rgba(10, 132, 255, 0.15);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ─── Settings gear + drawer ───────────────────────────────────────────── */
+.settings-btn {
+  padding: 7px 10px;
+  border-radius: 100px;
+  background: var(--glass-1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--stroke);
+  color: var(--text-2);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.settings-btn:hover { background: var(--glass-2); color: var(--text); }
+.settings-btn:active { transform: scale(0.94); }
+
+.settings-section {
+  margin-bottom: 18px;
+}
+.settings-section h5 {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-3);
+  margin: 0 0 8px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.setting-row + .setting-row { margin-top: 0; }
+.setting-row .label { flex: 1; }
+.setting-row .value {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.device-row {
+  display: flex; align-items: center;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  gap: 10px;
+}
+.device-row .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-3);
+  flex-shrink: 0;
+}
+.device-row.online .dot { background: var(--green); box-shadow: 0 0 8px rgba(48,209,88,0.5); }
+.device-row .name {
+  flex: 1; font-size: 13px; font-weight: 600;
+  color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.device-row .fp {
+  font-family: "SF Mono", monospace;
+  font-size: 10px; color: var(--text-3);
+}
+.device-row .unpair {
+  background: rgba(255, 69, 58, 0.18);
+  border: 1px solid rgba(255, 69, 58, 0.35);
+  color: var(--red);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.device-row .unpair:hover { background: rgba(255, 69, 58, 0.28); }
+.settings-empty {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+  border: 1px dashed var(--stroke);
+  border-radius: 10px;
+}
+.settings-danger {
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 69, 58, 0.15);
+  border: 1px solid rgba(255, 69, 58, 0.35);
+  color: var(--red);
+  border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease;
+}
+.settings-danger:hover { background: rgba(255, 69, 58, 0.25); }
+.close-sheet {
+  position: absolute; top: 14px; right: 14px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: none;
+  color: var(--text);
+  font-size: 16px; line-height: 1;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+.close-sheet:hover { background: rgba(255,255,255,0.14); }
+
+/* ─── iOS-native onboarding & polish ────────────────────────────────────── */
+.onboarding {
+  position: absolute;
+  inset: 0;
+  padding: 74px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 5;
+}
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+.onboarding-dots .dot-bar {
+  width: 20px; height: 4px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.15);
+  transition: background 0.3s ease, width 0.3s ease;
+}
+.onboarding-dots .dot-bar.active {
+  background: var(--text);
+  width: 28px;
+}
+.onboarding-track {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.onboarding-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.onboarding-slide::-webkit-scrollbar { display: none; }
+.onboarding-slide.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.onboarding-slide.leaving-left {
+  transform: translateX(-20px);
+}
+
+/* Welcome slide */
+.onboarding-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 0;
+}
+.onboarding-hero .app-icon {
+  width: 108px; height: 108px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #BF5AF2 0%, #0A84FF 55%, #64D2FF 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  margin-bottom: 28px;
+  box-shadow:
+    0 24px 48px -14px rgba(10, 132, 255, 0.55),
+    0 8px 20px -8px rgba(191, 90, 242, 0.45),
+    inset 0 1.5px 0 rgba(255,255,255,0.35);
+  animation: hero-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes hero-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+.onboarding-hero h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  margin: 0 0 10px;
+  color: var(--text);
+  font-family: inherit;
+}
+.onboarding-hero .tagline {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-2);
+  max-width: 280px;
+  margin: 0;
+}
+
+/* Features slide */
+.onboarding-slide h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin: 0 0 6px;
+  color: var(--text);
+  font-family: inherit;
+}
+.onboarding-slide .lede {
+  font-size: 14px;
+  color: var(--text-2);
+  margin: 0 0 26px;
+}
+.feature-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.feature-row:last-child { border-bottom: none; }
+.feature-row .icon-tile {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  color: white;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px -4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.feature-row .icon-tile.blue   { background: linear-gradient(135deg, #0A84FF, #0066CC); }
+.feature-row .icon-tile.green  { background: linear-gradient(135deg, #30D158, #248A3D); }
+.feature-row .icon-tile.purple { background: linear-gradient(135deg, #BF5AF2, #7B33D6); }
+.feature-row .icon-tile.orange { background: linear-gradient(135deg, #FF9F0A, #C77A00); }
+.feature-row .copy .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.feature-row .copy .desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* Pair slide */
+.field-group {
+  background: var(--glass-1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.field {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.field:last-child { border-bottom: none; }
+.field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.field input {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 15px;
+  padding: 2px 0;
+  font-family: inherit;
+  width: 100%;
+  outline: none;
+}
+.field input::placeholder { color: var(--text-3); }
+
+/* Segmented 6-digit code input */
+.code-boxes {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 6px 0 4px;
+}
+.code-boxes input {
+  width: 100%;
+  aspect-ratio: 1 / 1.15;
+  background: rgba(0,0,0,0.24);
+  border: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  font-family: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  padding: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  caret-color: var(--accent);
+}
+.code-boxes input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(10, 132, 255, 0.15);
+  box-shadow: 0 0 0 3px rgba(10,132,255,0.15);
+}
+.code-boxes input.filled {
+  border-color: rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.06);
+}
+
+.privacy-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  background: rgba(10, 132, 255, 0.08);
+  border: 1px solid rgba(10, 132, 255, 0.2);
+  border-radius: 12px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.privacy-note .lock {
+  font-size: 15px;
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.onboarding-footer {
+  flex-shrink: 0;
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.btn-primary-lg {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(180deg, #0A84FF, #0064D2);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow:
+    0 12px 28px -10px rgba(10, 132, 255, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.15s ease, filter 0.15s ease;
+  min-height: 50px;
+}
+.btn-primary-lg:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-primary-lg:active:not(:disabled) { transform: scale(0.98); }
+.btn-primary-lg:disabled {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.btn-primary-lg .spinner-sm {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: -2px;
+  margin-right: 8px;
+}
+.btn-secondary {
+  width: 100%;
+  padding: 13px;
+  background: transparent;
+  color: var(--text-2);
+  border: none;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.15s ease;
+}
+.btn-secondary:hover { color: var(--text); }
+
+/* iOS-style large-title header on home */
+.home-header {
+  padding: 12px 4px 14px;
+}
+.home-header .greeting {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+}
+.home-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: var(--text);
+  margin: 0;
+  font-family: inherit;
+}
+.home-header .conn-line {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.home-header .conn-line .conn-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 8px rgba(48,209,88,0.6);
+}
+.home-header .conn-line.off .conn-dot { background: var(--red); box-shadow: 0 0 8px rgba(255,69,58,0.5); }
+.home-header .conn-line.warn .conn-dot { background: var(--yellow); box-shadow: 0 0 8px rgba(255,214,10,0.5); }
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+  margin: 18px 4px 10px;
+}
+
+/* Refined card variant for grouped rows (iOS Insetted list style) */
+.card.grouped {
+  padding: 0;
+  overflow: hidden;
+}
+.card.grouped .row {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.card.grouped .row:last-child { border-bottom: none; }
+
+/* ─── Icon sprite base ─────────────────────────────────────────────────── */
+.icon {
+  width: 1em; height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+.icon.solid { fill: currentColor; stroke: none; }
+.icon-tile .icon { width: 20px; height: 20px; }
+.app-icon .icon { width: 54px; height: 54px; stroke-width: 1.5; }
+.ambient .dot .icon { width: 22px; height: 22px; stroke-width: 2; }
+.privacy-note .lock .icon { width: 15px; height: 15px; stroke-width: 1.8; }
+.close-sheet .icon { width: 14px; height: 14px; stroke-width: 2; }
+.settings-btn .icon { width: 15px; height: 15px; stroke-width: 1.8; vertical-align: -0.2em; }
+.sheet h4 .icon { width: 16px; height: 16px; stroke-width: 1.8; }
+.cmd .ai-fix .ask .icon { width: 15px; height: 15px; vertical-align: -0.22em; margin-right: 6px; }
+.workspace .git .icon { width: 14px; height: 14px; margin-right: 3px; vertical-align: -0.18em; }
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<!-- SVG icon sprite. SF-Symbols-inspired stroke icons, currentColor.
+     Reference with <svg class="icon"><use href="#icon-name"/></svg>. -->
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="icon-app" viewBox="0 0 24 24">
+      <rect x="6.5" y="2.5" width="11" height="19" rx="3"/>
+      <path d="M10.5 18.5h3"/>
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24">
+      <path d="M6.5 16.5C7.5 15.5 8 14.5 8 13.5V9.5c0-2.2 1.8-4 4-4s4 1.8 4 4v4c0 1 .5 2 1.5 3z"/>
+      <path d="M10 19.5a2 2 0 004 0"/>
+      <path d="M12 3.5V5.5"/>
+    </symbol>
+    <symbol id="icon-bolt" viewBox="0 0 24 24">
+      <path d="M13.5 3l-8 11h5.5l-1 7 8-11h-5.5l1-7z"/>
+    </symbol>
+    <symbol id="icon-sparkles" viewBox="0 0 24 24">
+      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/>
+      <path d="M18.5 15l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9.9-2z"/>
+    </symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24">
+      <path d="M4 6.5C4 5.4 4.9 4.5 6 4.5h12a2 2 0 012 2v7a2 2 0 01-2 2h-7l-4 3v-3H6a2 2 0 01-2-2v-7z"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5"/>
+      <path d="M8 10.5V7.5a4 4 0 018 0v3"/>
+    </symbol>
+    <symbol id="icon-gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="2.8"/>
+      <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5 12.5l4 4 10-10"/>
+    </symbol>
+    <symbol id="icon-xmark" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24">
+      <rect x="8" y="6" width="3" height="12" rx="1.2" class="solid"/>
+      <rect x="13" y="6" width="3" height="12" rx="1.2" class="solid"/>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 11-3-6.2"/>
+      <path d="M20 4v5h-5"/>
+    </symbol>
+    <symbol id="icon-branch" viewBox="0 0 24 24">
+      <circle cx="6" cy="6" r="2"/>
+      <circle cx="6" cy="18" r="2"/>
+      <circle cx="18" cy="9" r="2"/>
+      <path d="M6 8v8"/>
+      <path d="M8 9h4a4 4 0 004-4V7"/>
+    </symbol>
+    <symbol id="icon-pencil" viewBox="0 0 24 24">
+      <path d="M17 3.5l3.5 3.5L9 18.5 5 19.5 6 15.5 17 3.5z"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 8h.01M11 12h1v5h1"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+      <path d="M12 3l10 18H2L12 3z"/>
+      <path d="M12 10v5M12 18h.01"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="phone">
+  <div class="notch"><span class="status" id="status">disconnected</span></div>
+  <div class="toast-host" id="toast-host"></div>
+  <div class="ws-tabs" id="ws-tabs" hidden></div>
+  <!-- iOS-native onboarding: three slides with progress dots and bottom-anchored primary button. -->
+  <div class="onboarding" id="onboarding" hidden>
+    <div class="onboarding-dots" id="onboarding-dots">
+      <div class="dot-bar active"></div>
+      <div class="dot-bar"></div>
+      <div class="dot-bar"></div>
+    </div>
+    <div class="onboarding-track">
+      <!-- Slide 1 — Welcome -->
+      <div class="onboarding-slide active" data-slide="0">
+        <div class="onboarding-hero">
+          <div class="app-icon"><svg class="icon"><use href="#icon-app"/></svg></div>
+          <h1>Switch</h1>
+          <p class="tagline">Your phone as another screen in your VS Code setup. Buzz when a build finishes, tap-to-run scripts, walk away from anything.</p>
+        </div>
+        <div class="onboarding-footer">
+          <button type="button" class="btn-primary-lg" data-nav="next">Get Started</button>
+        </div>
+      </div>
+
+      <!-- Slide 2 — Features -->
+      <div class="onboarding-slide" data-slide="1">
+        <h2>What you get</h2>
+        <p class="lede">Three things you can do the moment you pair.</p>
+        <div>
+          <div class="feature-row">
+            <div class="icon-tile blue"><svg class="icon"><use href="#icon-bell"/></svg></div>
+            <div class="copy">
+              <div class="title">Buzz when it's done</div>
+              <div class="desc">Kick off a build, walk away, get a notification on your phone with the exit code.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="icon-tile green"><svg class="icon"><use href="#icon-bolt"/></svg></div>
+            <div class="copy">
+              <div class="title">Tap to run</div>
+              <div class="desc">Auto-detected scripts from <code>package.json</code>, <code>Makefile</code>. One tap runs them.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="icon-tile purple"><svg class="icon"><use href="#icon-sparkles"/></svg></div>
+            <div class="copy">
+              <div class="title">Fix from your pocket</div>
+              <div class="desc">A test failed? Ask AI for a fix. Tap Apply. Change lands in your editor.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="icon-tile orange"><svg class="icon"><use href="#icon-chat"/></svg></div>
+            <div class="copy">
+              <div class="title">Answer stalled prompts</div>
+              <div class="desc">Scripts that ask <code>y/N?</code> won't hang forever — answer from your phone.</div>
+            </div>
+          </div>
+        </div>
+        <div class="onboarding-footer">
+          <button type="button" class="btn-primary-lg" data-nav="next">Continue</button>
+          <button type="button" class="btn-secondary" data-nav="prev">Back</button>
+        </div>
+      </div>
+
+      <!-- Slide 3 — Pair -->
+      <div class="onboarding-slide" data-slide="2">
+        <h2>Connect your VS Code</h2>
+        <p class="lede">In VS Code, run <b>Mobile VS: Pair Phone</b> and enter the 6-digit code below.</p>
+        <div class="field-group">
+          <div class="field">
+            <label for="relay-url">Relay</label>
+            <input type="text" id="relay-url" value="ws://localhost:8787" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Pairing code</label>
+          <div class="code-boxes" id="code-boxes">
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 1" />
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 2" />
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 3" />
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 4" />
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 5" />
+            <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit 6" />
+          </div>
+        </div>
+        <!-- Hidden fallback matching the old JS contract. -->
+        <input type="hidden" id="pair-code" />
+        <div class="privacy-note">
+          <div class="lock"><svg class="icon"><use href="#icon-lock"/></svg></div>
+          <div>Your terminal output and quick-run scripts flow through the relay. Nothing is stored on disk. Revoke a device any time from Settings.</div>
+        </div>
+        <div class="error" id="pair-err"></div>
+        <div class="onboarding-footer">
+          <button type="button" class="btn-primary-lg" id="pair-btn" disabled>Pair Device</button>
+          <button type="button" class="btn-secondary" data-nav="prev">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app pairing" id="app" hidden>
+    <div id="home" hidden>
+      <div class="home-header">
+        <div class="greeting" id="home-greeting">Paired workspace</div>
+        <h1 id="home-title">workspace</h1>
+        <div class="conn-line" id="home-conn"><span class="conn-dot"></span><span id="home-conn-text">Connected</span></div>
+      </div>
+      <div class="reconnect-banner" id="reconnect-banner">
+        <div class="spinner"></div>
+        <span id="reconnect-msg">Reconnecting…</span>
+      </div>
+      <div class="ambient idle" id="ambient">
+        <div class="dot" id="ambient-dot">—</div>
+        <div class="ambient-body">
+          <div><span class="name" id="ambient-name">workspace</span><span class="pill" id="ambient-pill">IDLE</span></div>
+          <div class="subtitle" id="ambient-sub">no activity yet</div>
+        </div>
+      </div>
+      <div class="running-banner" id="banner" hidden>
+        <div class="spinner"></div>
+        <div class="banner-cmd" id="banner-cmd"></div>
+        <div id="banner-elapsed">0s</div>
+      </div>
+      <div class="card workspace" id="workspace-card" hidden>
+        <h3>Workspace</h3>
+        <div class="name" id="ws-name"></div>
+        <div class="path" id="ws-path"></div>
+        <div class="git" id="ws-git"></div>
+      </div>
+      <div class="card" id="scripts-card" hidden>
+        <h3>Quick run</h3>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="section-title">Recent</div>
+      <div class="card grouped">
+        <div id="recent"></div>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="sheet">
+      <h4><svg class="icon"><use href="#icon-chat"/></svg> Terminal needs input</h4>
+      <div class="promptbox" id="prompt-text"></div>
+      <div id="prompt-controls"></div>
+    </div>
+  </div>
+  <div class="overlay" id="settings-overlay">
+    <div class="sheet">
+      <button type="button" class="close-sheet" id="settings-close" aria-label="Close"><svg class="icon"><use href="#icon-close"/></svg></button>
+      <h4><svg class="icon"><use href="#icon-gear"/></svg> Settings</h4>
+      <div class="settings-section">
+        <h5>Paired workspaces</h5>
+        <div id="devices-list"></div>
+      </div>
+      <div class="settings-section">
+        <h5>Preferences</h5>
+        <div class="setting-row">
+          <span class="label">Auto-open on failure</span>
+          <span class="value" id="pref-autoopen">off</span>
+        </div>
+        <div class="setting-row">
+          <span class="label">Relay URL</span>
+          <span class="value" id="pref-relay">—</span>
+        </div>
+        <div class="setting-row">
+          <span class="label">Device token</span>
+          <span class="value" id="pref-token">—</span>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h5>Danger zone</h5>
+        <button type="button" class="settings-danger" id="clear-all">Clear all pairings and reload</button>
+      </div>
+    </div>
+  </div>
+</div>
+<button type="button" class="log-btn" id="log-toggle">Log</button>
+<pre class="log" id="log"></pre>
+
+<script>
+const state = {
+  relayUrl: null,
+  deviceToken: null,
+  activeFingerprint: null,
+  workspaces: [],           // {fingerprint, label, online}
+  ws: null,
+  workspace: null,
+  scripts: [],
+  recent: [],
+  ambient: null,
+  activity: null,
+  bannerTimer: null,
+};
+
+function saveDevice() {
+  localStorage.setItem("mobilevs.device", JSON.stringify({
+    relayUrl: state.relayUrl,
+    deviceToken: state.deviceToken,
+    activeFingerprint: state.activeFingerprint,
+  }));
+}
+
+function loadDevice() {
+  try {
+    const raw = localStorage.getItem("mobilevs.device");
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+
+function clearDevice() {
+  localStorage.removeItem("mobilevs.device");
+}
+
+function log(msg) {
+  const el = document.getElementById("log");
+  el.textContent += `[${new Date().toISOString().slice(11, 19)}] ${msg}\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function ulid() {
+  // Not a real ULID — good enough for simulator id-space.
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById("status");
+  el.textContent = "";
+  const span = document.createElement("span");
+  if (cls) span.className = cls;
+  span.textContent = text;
+  el.appendChild(span);
+  // Mirror to the home header if it's mounted.
+  if (typeof updateHomeConn === "function") {
+    const kind = cls === "ok" ? "" : (cls === "warn" ? "warn" : "off");
+    const nice = cls === "ok" ? "Connected" : cls === "warn" ? "Connecting…" : "Disconnected";
+    updateHomeConn(kind, nice);
+  }
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────
+let toastSeq = 0;
+function showToast(msg, kind = "info", ttl = 3200) {
+  const host = document.getElementById("toast-host");
+  if (!host) return;
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.dataset.id = String(++toastSeq);
+  const iconMap = { info: "info", error: "alert", success: "check" };
+  const iconName = iconMap[kind] || "info";
+  el.innerHTML = `<div class="toast-icon"><svg class="icon"><use href="#icon-${iconName}"/></svg></div><div class="msg"></div>`;
+  el.querySelector(".msg").textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("leaving");
+    setTimeout(() => el.remove(), 220);
+  }, ttl);
+}
+
+// ─── Reconnect banner ─────────────────────────────────────────────────────
+function setReconnectVisible(visible, msg) {
+  const el = document.getElementById("reconnect-banner");
+  if (!el) return;
+  if (visible) {
+    el.classList.add("show");
+    document.getElementById("reconnect-msg").textContent = msg || "Reconnecting…";
+  } else {
+    el.classList.remove("show");
+  }
+}
+
+// ─── Settings sheet ──────────────────────────────────────────────────────
+function openSettings() {
+  renderDevicesList();
+  document.getElementById("pref-relay").textContent = state.relayUrl || "—";
+  document.getElementById("pref-token").textContent =
+    state.deviceToken ? (state.deviceToken.slice(0, 8) + "…") : "—";
+  document.getElementById("settings-overlay").classList.add("show");
+}
+function closeSettings() {
+  document.getElementById("settings-overlay").classList.remove("show");
+}
+function renderDevicesList() {
+  const host = document.getElementById("devices-list");
+  host.innerHTML = "";
+  if (!state.workspaces || state.workspaces.length === 0) {
+    host.innerHTML = `<div class="settings-empty">No paired workspaces yet.</div>`;
+    return;
+  }
+  for (const w of state.workspaces) {
+    const row = document.createElement("div");
+    row.className = `device-row ${w.online ? "online" : ""}`;
+    row.innerHTML = `
+      <div class="dot"></div>
+      <div class="name"></div>
+      <div class="fp"></div>
+      <button type="button" class="unpair">Unpair</button>
+    `;
+    row.querySelector(".name").textContent = w.label;
+    row.querySelector(".fp").textContent = w.fingerprint.slice(0, 8);
+    row.querySelector(".unpair").addEventListener("click", () => unpairWorkspace(w.fingerprint, w.label));
+    host.appendChild(row);
+  }
+}
+function unpairWorkspace(fingerprint, label) {
+  // No server-side revoke API yet — remove locally + switch away if it was active.
+  state.workspaces = state.workspaces.filter((w) => w.fingerprint !== fingerprint);
+  showToast(`Unpaired ${label} (local only — see docs to revoke server-side)`, "info");
+  renderDevicesList();
+  renderWorkspaceTabs(state.workspaces, state.activeFingerprint);
+  if (state.activeFingerprint === fingerprint) {
+    if (state.workspaces[0]) {
+      resetWorkspaceState();
+      send("session:switch", { fingerprint: state.workspaces[0].fingerprint });
+    } else {
+      // No workspaces left — factory reset.
+      clearAllPairings();
+    }
+  }
+}
+function clearAllPairings() {
+  clearDevice();
+  showToast("Cleared. Reloading…", "info", 1200);
+  setTimeout(() => location.reload(), 1000);
+}
+
+function send(type, payload) {
+  if (!state.ws || state.ws.readyState !== 1) {
+    log(`drop ${type}: not connected`);
+    return;
+  }
+  const env = { v: 1, id: ulid(), type, ts: Date.now(), src: "app", payload };
+  state.ws.send(JSON.stringify(env));
+  log(`→ ${type}`);
+}
+
+document.getElementById("pair-btn").addEventListener("click", async () => {
+  const relay = document.getElementById("relay-url").value.trim();
+  const code = document.getElementById("pair-code").value.trim();
+  const errEl = document.getElementById("pair-err");
+  const okEl = document.getElementById("pair-ok");
+  errEl.textContent = "";
+  okEl.textContent = "";
+  document.getElementById("pair-btn").disabled = true;
+  try {
+    const httpBase = relay.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+    const body_ = {
+      code,
+      label: "browser",
+    };
+    if (state.deviceToken && state.relayUrl === relay) {
+      body_.existingDeviceToken = state.deviceToken;
+    }
+    const res = await fetch(`${httpBase}/pair/complete`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body_),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    okEl.textContent = body.linked ? "Linked to existing device" : "Paired!";
+    state.relayUrl = relay;
+    state.deviceToken = body.deviceToken;
+    state.activeFingerprint = body.fingerprint;
+    saveDevice();
+    showToast(body.linked ? "Linked to workspace" : "Paired!", "success");
+    (state.ws) && state.ws.close();
+    connect();
+    showHome();
+    clearCodeBoxes();
+  } catch (e) {
+    errEl.textContent = e.message;
+    showToast(`Pair failed: ${e.message}`, "error", 5000);
+  } finally {
+    document.getElementById("pair-btn").disabled = false;
+  }
+});
+
+function showHome() {
+  document.getElementById("onboarding").hidden = true;
+  document.getElementById("app").hidden = false;
+  document.getElementById("app").classList.remove("pairing");
+  document.getElementById("home").hidden = false;
+  document.getElementById("ws-tabs").hidden = false;
+}
+function showWelcome() {
+  document.getElementById("onboarding").hidden = false;
+  document.getElementById("app").hidden = true;
+  document.getElementById("ws-tabs").hidden = true;
+  gotoSlide(0);
+}
+
+/* ───── Onboarding step navigation ─────────────────────────────────────── */
+let currentSlide = 0;
+function gotoSlide(next) {
+  const slides = document.querySelectorAll(".onboarding-slide");
+  const dots   = document.querySelectorAll(".onboarding-dots .dot-bar");
+  if (next < 0 || next >= slides.length) return;
+  slides.forEach((s, i) => {
+    s.classList.remove("active", "leaving-left");
+    if (i === next) s.classList.add("active");
+    else if (i < next) s.classList.add("leaving-left");
+  });
+  dots.forEach((d, i) => d.classList.toggle("active", i <= next));
+  currentSlide = next;
+  // Focus the first code box on the pair slide for immediate typing.
+  if (next === 2) {
+    setTimeout(() => {
+      const first = document.querySelector("#code-boxes input");
+      first && first.focus();
+    }, 320);
+  }
+}
+
+/* ───── Segmented 6-digit code input ───────────────────────────────────── */
+function setupCodeBoxes() {
+  const boxes = Array.from(document.querySelectorAll("#code-boxes input"));
+  const pairCode = document.getElementById("pair-code");
+  const pairBtn = document.getElementById("pair-btn");
+  const err = document.getElementById("pair-err");
+
+  const syncHidden = () => {
+    const digits = boxes.map((b) => b.value.replace(/\D/g, "")).join("");
+    pairCode.value = digits;
+    pairBtn.disabled = digits.length !== 6;
+    if (err.textContent) err.textContent = "";
+  };
+
+  boxes.forEach((box, i) => {
+    box.addEventListener("input", (e) => {
+      const v = e.target.value.replace(/\D/g, "");
+      e.target.value = v.slice(0, 1);
+      e.target.classList.toggle("filled", !!v);
+      if (v && i < boxes.length - 1) boxes[i + 1].focus();
+      syncHidden();
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !box.value && i > 0) boxes[i - 1].focus();
+      if (e.key === "ArrowLeft"  && i > 0) boxes[i - 1].focus();
+      if (e.key === "ArrowRight" && i < boxes.length - 1) boxes[i + 1].focus();
+      if (e.key === "Enter" && !pairBtn.disabled) pairBtn.click();
+    });
+    box.addEventListener("paste", (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      const digits = text.replace(/\D/g, "").slice(0, 6);
+      if (!digits) return;
+      e.preventDefault();
+      boxes.forEach((b, j) => {
+        b.value = digits[j] || "";
+        b.classList.toggle("filled", !!digits[j]);
+      });
+      syncHidden();
+      const nextIdx = Math.min(digits.length, boxes.length - 1);
+      boxes[nextIdx].focus();
+    });
+  });
+}
+function clearCodeBoxes() {
+  document.querySelectorAll("#code-boxes input").forEach((b) => {
+    b.value = "";
+    b.classList.remove("filled");
+  });
+  document.getElementById("pair-code").value = "";
+  document.getElementById("pair-btn").disabled = true;
+}
+
+let reconnectAttempt = 0;
+function connect() {
+  const ws = new WebSocket(state.relayUrl);
+  state.ws = ws;
+  setStatus("connecting…", "warn");
+  if (reconnectAttempt > 0) setReconnectVisible(true, `Reconnecting (attempt ${reconnectAttempt})…`);
+  ws.addEventListener("open", () => {
+    setStatus("connected", "ok");
+    setReconnectVisible(false);
+    reconnectAttempt = 0;
+    send("hello", {
+      deviceToken: state.deviceToken,
+      activeFingerprint: state.activeFingerprint,
+      clientVersion: "sim@0.2.0",
+    });
+  });
+  ws.addEventListener("close", (ev) => {
+    setStatus("disconnected", "err");
+    if (ev.code === 4401) {
+      showToast("Device token rejected. Re-pair required.", "error", 6000);
+      clearDevice();
+      setTimeout(() => location.reload(), 1200);
+      return;
+    }
+    reconnectAttempt += 1;
+    const delay = Math.min(1000 * Math.pow(2, reconnectAttempt - 1), 30000);
+    setReconnectVisible(true, `Reconnecting in ${Math.round(delay / 1000)}s (attempt ${reconnectAttempt})…`);
+    setTimeout(connect, delay);
+  });
+  ws.addEventListener("error", () => log(`ws error`));
+  ws.addEventListener("message", (evt) => {
+    let env;
+    try { env = JSON.parse(evt.data); } catch { log("dropped malformed frame"); return; }
+    if (!env || env.v !== 1) { log(`dropped v=${env && env.v} frame`); return; }
+    log(`← ${env.type}`);
+    handle(env);
+  });
+}
+
+function resetWorkspaceState() {
+  state.workspace = null;
+  state.scripts = [];
+  state.recent = [];
+  state.ambient = null;
+  state.activity = null;
+  if (state.bannerTimer) clearInterval(state.bannerTimer);
+  document.getElementById("recent").innerHTML = "";
+  document.getElementById("workspace-card").hidden = true;
+  document.getElementById("scripts-card").hidden = true;
+  document.getElementById("banner").hidden = true;
+  const ambient = document.getElementById("ambient");
+  ambient.className = "ambient idle";
+  document.getElementById("ambient-name").textContent = "workspace";
+  document.getElementById("ambient-pill").textContent = "IDLE";
+  document.getElementById("ambient-sub").textContent = "no activity yet";
+}
+
+function renderWorkspaceTabs(list, active) {
+  state.workspaces = list;
+  state.activeFingerprint = active;
+  const tabs = document.getElementById("ws-tabs");
+  tabs.innerHTML = "";
+  for (const w of list) {
+    const tab = document.createElement("div");
+    tab.className = `ws-tab ${w.online ? "online" : ""} ${w.fingerprint === active ? "active" : ""}`;
+    tab.innerHTML = `<span class="dot"></span><span>${escapeHtml(w.label)}</span>`;
+    tab.addEventListener("click", () => {
+      if (w.fingerprint === state.activeFingerprint) return;
+      resetWorkspaceState();
+      send("session:switch", { fingerprint: w.fingerprint });
+    });
+    tabs.appendChild(tab);
+  }
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "ws-tab add";
+  add.innerHTML = `<svg class="icon"><use href="#icon-plus"/></svg>`;
+  add.title = "Pair another workspace";
+  add.addEventListener("click", () => {
+    // Re-enter onboarding at the pair step to add another workspace.
+    document.getElementById("onboarding").hidden = false;
+    document.getElementById("app").hidden = true;
+    document.getElementById("ws-tabs").hidden = true;
+    gotoSlide(2);
+    const err = document.getElementById("pair-err");
+    if (err) err.textContent = "";
+    clearCodeBoxes();
+  });
+  tabs.appendChild(add);
+
+  const gear = document.createElement("button");
+  gear.type = "button";
+  gear.className = "settings-btn";
+  gear.innerHTML = `<svg class="icon"><use href="#icon-gear"/></svg>`;
+  gear.title = "Settings";
+  gear.setAttribute("aria-label", "Settings");
+  gear.addEventListener("click", openSettings);
+  tabs.appendChild(gear);
+}
+
+function handle(env) {
+  switch (env.type) {
+    case "hello:ack":
+      if (env.payload.sessionId) state.activeFingerprint = env.payload.sessionId;
+      saveDevice();
+      break;
+    case "workspace:list":
+      renderWorkspaceTabs(env.payload.workspaces || [], env.payload.active);
+      break;
+    case "workspace:info":
+      renderWorkspace(env.payload);
+      break;
+    case "cmd:start":
+      addCommand(env.payload);
+      break;
+    case "cmd:end":
+      finishCommand(env.payload);
+      break;
+    case "cmd:tail":
+      applyTail(env.payload);
+      break;
+    case "widget:snapshot":
+      renderAmbient(env.payload);
+      break;
+    case "activity:update":
+      renderActivity(env.payload);
+      break;
+    case "prompt:detected":
+      showPrompt(env.payload);
+      break;
+    case "ai:fix-diff":
+      renderAiFixDiff(env.payload);
+      break;
+    case "edit:applied":
+      log(`edit:applied accepted=${env.payload.accepted} files=${env.payload.filesTouched.join(",")}`);
+      showToast(
+        env.payload.accepted ? `AI fix applied to ${env.payload.filesTouched.length} file(s)` : "AI fix rejected in VS Code",
+        env.payload.accepted ? "success" : "info",
+      );
+      break;
+    case "error":
+      showToast(`${env.payload.code}: ${env.payload.message}`, "error", 5000);
+      log(`[error] ${JSON.stringify(env.payload)}`);
+      break;
+  }
+}
+
+function renderWorkspace(ws) {
+  state.workspace = ws;
+  state.scripts = ws.scripts || [];
+  document.getElementById("workspace-card").hidden = false;
+  document.getElementById("ws-name").textContent = ws.name;
+  document.getElementById("ws-path").textContent = ws.root;
+  const homeTitle = document.getElementById("home-title");
+  if (homeTitle) homeTitle.textContent = ws.name;
+  const gitEl = document.getElementById("ws-git");
+  gitEl.textContent = "";
+  if (ws.git) {
+    const branch = document.createElement("span");
+    branch.innerHTML = `<svg class="icon"><use href="#icon-branch"/></svg>${escapeHtml(ws.git.branch)}`;
+    gitEl.appendChild(branch);
+    if (ws.git.dirty > 0) {
+      const dirty = document.createElement("span");
+      dirty.innerHTML = `<svg class="icon"><use href="#icon-pencil"/></svg>${ws.git.dirty} dirty`;
+      gitEl.appendChild(dirty);
+    }
+  }
+  const chipsEl = document.getElementById("chips");
+  chipsEl.innerHTML = "";
+  if (state.scripts.length > 0) {
+    document.getElementById("scripts-card").hidden = false;
+    for (const s of state.scripts) {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.textContent = s.label;
+      chip.addEventListener("click", () => send("cmd:run", { scriptId: s.id }));
+      chipsEl.appendChild(chip);
+    }
+  }
+}
+
+function renderAmbient(snap) {
+  state.ambient = snap;
+  const el = document.getElementById("ambient");
+  el.className = `ambient ${snap.status}`;
+  const dot = document.getElementById("ambient-dot");
+  const iconByStatus = { idle: "pause", running: "refresh", passing: "check", failing: "xmark" };
+  dot.innerHTML = `<svg class="icon"><use href="#icon-${iconByStatus[snap.status]}"/></svg>`;
+  document.getElementById("ambient-name").textContent = snap.workspaceName;
+  document.getElementById("ambient-pill").textContent = snap.status.toUpperCase();
+  const sub = snap.status === "running" ? (snap.runningCommand || "running…") : (snap.lastCommand || "—");
+  document.getElementById("ambient-sub").textContent = sub;
+}
+
+function renderActivity(a) {
+  const banner = document.getElementById("banner");
+  if (a.phase === "end") {
+    banner.hidden = true;
+    if (state.bannerTimer) clearInterval(state.bannerTimer);
+    state.activity = null;
+    return;
+  }
+  state.activity = a;
+  banner.hidden = false;
+  document.getElementById("banner-cmd").textContent = a.commandLine;
+  const startedAt = a.startedAt;
+  const tick = () => {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    document.getElementById("banner-elapsed").textContent = `${s}s`;
+  };
+  tick();
+  if (state.bannerTimer) clearInterval(state.bannerTimer);
+  state.bannerTimer = setInterval(tick, 1000);
+}
+
+function addCommand(c) {
+  const el = document.createElement("div");
+  el.className = "cmd running";
+  el.dataset.terminal = c.terminalId;
+  el.dataset.started = c.startedAt;
+  el.innerHTML = `
+    <div class="icon">↻</div>
+    <div class="body">
+      <div class="line">${escapeHtml(c.commandLine)}</div>
+      <div class="meta">running…</div>
+      <div class="tail"></div>
+    </div>
+  `;
+  el.addEventListener("click", () => el.classList.toggle("expanded"));
+  const recent = document.getElementById("recent");
+  recent.insertBefore(el, recent.firstChild);
+}
+
+function finishCommand(c) {
+  const el = document.querySelector(`.cmd[data-terminal="${c.terminalId}"].running`);
+  if (!el) return;
+  const durMs = c.endedAt - Number(el.dataset.started);
+  const failed = (c.exitCode ?? 0) !== 0;
+  el.className = `cmd ${failed ? "failed" : "passed"}`;
+  el.querySelector(".icon").textContent = failed ? "✕" : "✓";
+  el.querySelector(".meta").textContent = `${fmtDur(durMs)} · exit ${c.exitCode ?? "?"}`;
+}
+
+function applyTail(t) {
+  const el = document.querySelector(`.cmd[data-terminal="${t.terminalId}"]`);
+  if (!el) return;
+  el.querySelector(".tail").textContent = t.lines.join("\n");
+  el.dataset.tail = JSON.stringify(t.lines);
+  el.dataset.hits = JSON.stringify(t.hits || []);
+  el.dataset.context = JSON.stringify(t.context || []);
+  renderHits(el, t.hits || []);
+  renderAiFixControls(el, (t.context || []).length);
+}
+
+function renderHits(cmdEl, hits) {
+  let container = cmdEl.querySelector(".hits");
+  if (!container) {
+    container = document.createElement("div");
+    container.className = "hits";
+    cmdEl.querySelector(".body").appendChild(container);
+  }
+  container.innerHTML = "";
+  for (const h of hits) {
+    const row = document.createElement("div");
+    row.className = "hit";
+    row.innerHTML = `
+      <div class="file">${escapeHtml(shortPath(h.file))}:${h.line}${h.column ? `:${h.column}` : ""}</div>
+      <div class="snip">${escapeHtml(h.snippet)}</div>
+    `;
+    row.addEventListener("click", (e) => {
+      e.stopPropagation();
+      send("nav:goto", { file: h.file, line: h.line, column: h.column });
+    });
+    container.appendChild(row);
+  }
+}
+
+function renderAiFixControls(cmdEl, contextCount = 0) {
+  let container = cmdEl.querySelector(".ai-fix");
+  if (!container) {
+    container = document.createElement("div");
+    container.className = "ai-fix";
+    cmdEl.querySelector(".body").appendChild(container);
+  }
+  container.innerHTML = "";
+  const askBtn = document.createElement("button");
+  askBtn.type = "button";
+  askBtn.className = "ask";
+  const label = contextCount > 0
+    ? `Ask AI to suggest a fix (${contextCount} file${contextCount === 1 ? "" : "s"} attached)`
+    : "Ask AI to suggest a fix";
+  askBtn.innerHTML = `<svg class="icon"><use href="#icon-sparkles"/></svg>${escapeHtml(label)}`;
+  askBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    requestAiFix(cmdEl);
+  });
+  container.appendChild(askBtn);
+}
+
+const pendingFixes = new Map();
+
+function requestAiFix(cmdEl) {
+  const requestId = ulid();
+  const terminalId = cmdEl.dataset.terminal;
+  const lines = JSON.parse(cmdEl.dataset.tail || "[]");
+  const hits = JSON.parse(cmdEl.dataset.hits || "[]");
+  const context = JSON.parse(cmdEl.dataset.context || "[]");
+  const commandLine = cmdEl.querySelector(".line").textContent;
+  pendingFixes.set(requestId, cmdEl);
+  const btn = cmdEl.querySelector(".ai-fix .ask");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "🤖 Thinking…";
+  }
+  send("ai:fix-request", {
+    requestId,
+    terminalId,
+    commandLine,
+    tail: lines,
+    hits,
+    fileContext: context.map((c) => ({ file: c.file, contents: c.contents })),
+  });
+}
+
+function renderAiFixDiff(payload) {
+  const cmdEl = pendingFixes.get(payload.requestId);
+  if (!cmdEl) return;
+  pendingFixes.delete(payload.requestId);
+  const container = cmdEl.querySelector(".ai-fix");
+  container.innerHTML = "";
+  const block = document.createElement("div");
+  block.className = "diff-block";
+  const summary = document.createElement("div");
+  summary.className = "summary";
+  summary.textContent = payload.summary || "Suggested fix:";
+  block.appendChild(summary);
+  for (const c of payload.changes) {
+    const hdr = document.createElement("div");
+    hdr.className = "file-hdr";
+    hdr.textContent = shortPath(c.file);
+    block.appendChild(hdr);
+    const pre = document.createElement("pre");
+    pre.innerHTML = highlightDiff(c.unifiedDiff);
+    block.appendChild(pre);
+  }
+  container.appendChild(block);
+  const actions = document.createElement("div");
+  actions.className = "diff-actions";
+  const apply = document.createElement("button");
+  apply.className = "apply";
+  apply.textContent = "Apply in VS Code";
+  apply.addEventListener("click", (e) => {
+    e.stopPropagation();
+    send("edit:apply", { requestId: payload.requestId, changes: payload.changes });
+    apply.disabled = true;
+    apply.textContent = "Sent — awaiting confirmation…";
+  });
+  const reject = document.createElement("button");
+  reject.className = "reject";
+  reject.textContent = "Discard";
+  reject.addEventListener("click", (e) => {
+    e.stopPropagation();
+    renderAiFixControls(cmdEl);
+  });
+  actions.appendChild(apply);
+  actions.appendChild(reject);
+  container.appendChild(actions);
+}
+
+function highlightDiff(diff) {
+  return diff
+    .split(/\r?\n/)
+    .map((line) => {
+      if (line.startsWith("+")) return `<span class="add">${escapeHtml(line)}</span>`;
+      if (line.startsWith("-")) return `<span class="del">${escapeHtml(line)}</span>`;
+      if (line.startsWith("@@")) return `<span class="hunk">${escapeHtml(line)}</span>`;
+      return escapeHtml(line);
+    })
+    .join("\n");
+}
+
+function shortPath(p) {
+  const parts = p.replace(/\\/g, "/").split("/");
+  return parts.slice(-2).join("/");
+}
+
+function fmtDur(ms) {
+  if (ms < 1000) return `${ms}ms`;
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${s % 60}s`;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
+let currentPrompt = null;
+function showPrompt(p) {
+  currentPrompt = p;
+  document.getElementById("prompt-text").textContent = p.prompt;
+  const controls = document.getElementById("prompt-controls");
+  controls.innerHTML = "";
+  if (p.inputKind === "buttons" && p.suggestions.length >= 2) {
+    const div = document.createElement("div");
+    div.className = "yn";
+    for (const s of p.suggestions) {
+      const btn = document.createElement("button");
+      btn.className = s.toLowerCase().startsWith("y") ? "yes" : "no";
+      btn.textContent = s.toUpperCase();
+      btn.addEventListener("click", () => answerPrompt(s));
+      div.appendChild(btn);
+    }
+    controls.appendChild(div);
+  } else {
+    const row = document.createElement("div");
+    row.className = "textrow";
+    const input = document.createElement("input");
+    input.type = p.inputKind === "password" ? "password" : "text";
+    input.placeholder = p.inputKind === "password" ? "password" : "response";
+    input.autofocus = true;
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") answerPrompt(input.value);
+    });
+    const btn = document.createElement("button");
+    btn.textContent = "Send";
+    btn.addEventListener("click", () => answerPrompt(input.value));
+    row.appendChild(input);
+    row.appendChild(btn);
+    controls.appendChild(row);
+  }
+  document.getElementById("overlay").classList.add("show");
+}
+
+function answerPrompt(answer) {
+  if (!currentPrompt) return;
+  send("prompt:response", {
+    promptId: currentPrompt.promptId,
+    terminalId: currentPrompt.terminalId,
+    answer,
+  });
+  document.getElementById("overlay").classList.remove("show");
+  currentPrompt = null;
+}
+
+// Boot: if we already paired, reconnect straight to the home screen.
+(function boot() {
+  // Bind global controls first — needed regardless of pairing state.
+  document.getElementById("log-toggle").addEventListener("click", () => {
+    document.getElementById("log").classList.toggle("show");
+  });
+  document.getElementById("settings-close").addEventListener("click", closeSettings);
+  document.getElementById("settings-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "settings-overlay") closeSettings();
+  });
+  document.getElementById("clear-all").addEventListener("click", () => {
+    if (confirm("Clear all pairings and reload?")) clearAllPairings();
+  });
+
+  // Onboarding step navigation (Next / Back on any [data-nav] button).
+  document.querySelectorAll("[data-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dir = btn.dataset.nav === "next" ? 1 : -1;
+      gotoSlide(currentSlide + dir);
+    });
+  });
+  setupCodeBoxes();
+
+  // Esc closes any open overlay.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    closeSettings();
+    if (currentPrompt) {
+      answerPrompt("");
+    }
+  });
+
+  const dev = loadDevice();
+  if (!dev) { showWelcome(); return; }
+  state.relayUrl = dev.relayUrl;
+  state.deviceToken = dev.deviceToken;
+  state.activeFingerprint = dev.activeFingerprint;
+  showHome();
+  document.getElementById("relay-url").value = dev.relayUrl;
+  connect();
+})();
+
+/* ─── Sync connection state into home header ──────────────────────────── */
+function updateHomeConn(kind, text) {
+  const el = document.getElementById("home-conn");
+  if (!el) return;
+  el.className = `conn-line ${kind}`;
+  document.getElementById("home-conn-text").textContent = text;
+}
+</script>
+</body>
+</html>

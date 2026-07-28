@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile VS — Architecture</title>
+<style>
+:root {
+  color-scheme: light;
+  --fg: #1a1a1a;
+  --muted: #555;
+  --accent: #4c5fe5;
+  --rule: #dcdce6;
+  --code-bg: #f5f5f7;
+  --code-fg: #24292f;
+  --table-head: #eef0fb;
+}
+@page {
+  size: A4;
+  margin: 20mm 18mm;
+}
+* { box-sizing: border-box; }
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--fg);
+  line-height: 1.55;
+  font-size: 10.5pt;
+}
+body {
+  max-width: 175mm;
+  margin: 0 auto;
+  padding: 0;
+}
+h1, h2, h3 {
+  color: var(--fg);
+  font-weight: 700;
+  line-height: 1.25;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 22pt;
+  margin-top: 0;
+  margin-bottom: 12pt;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 6pt;
+  page-break-before: always;
+}
+h1:first-of-type { page-break-before: avoid; }
+h2 {
+  font-size: 15pt;
+  margin-top: 20pt;
+  margin-bottom: 8pt;
+  color: var(--accent);
+}
+h3 {
+  font-size: 12pt;
+  margin-top: 14pt;
+  margin-bottom: 4pt;
+}
+p { margin: 6pt 0; }
+blockquote {
+  margin: 10pt 0;
+  padding: 8pt 12pt;
+  background: #f7f8ff;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+  font-style: italic;
+  border-radius: 3px;
+}
+code {
+  font-family: "SF Mono", "Consolas", "Menlo", monospace;
+  font-size: 9pt;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+pre {
+  font-family: "SF Mono", "Consolas", "Menlo", monospace;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 10pt 12pt;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  page-break-inside: avoid;
+  border: 1px solid var(--rule);
+}
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10pt 0;
+  font-size: 9pt;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--rule);
+  padding: 5pt 7pt;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: var(--table-head);
+  font-weight: 600;
+}
+tr:nth-child(even) td { background: #fafafc; }
+ul, ol { margin: 6pt 0 6pt 18pt; padding: 0; }
+li { margin: 3pt 0; }
+hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 16pt 0;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.cover {
+  page-break-after: always;
+  text-align: center;
+  padding-top: 60mm;
+}
+.cover .title {
+  font-size: 32pt;
+  font-weight: 800;
+  letter-spacing: -0.5pt;
+  margin-bottom: 8pt;
+}
+.cover .subtitle {
+  font-size: 13pt;
+  color: var(--muted);
+  max-width: 130mm;
+  margin: 0 auto 40pt;
+  line-height: 1.4;
+}
+.cover .meta {
+  font-size: 10pt;
+  color: var(--muted);
+  margin-top: 60pt;
+}
+.cover .badges {
+  display: flex;
+  justify-content: center;
+  gap: 8pt;
+  margin: 20pt 0;
+  flex-wrap: wrap;
+}
+.cover .badge {
+  padding: 4pt 10pt;
+  border-radius: 12pt;
+  background: #eef0fb;
+  color: var(--accent);
+  font-size: 9pt;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="title">Mobile VS</div>
+  <div class="subtitle">Your phone as another screen in your VS Code setup — architecture, protocol, and roadmap.</div>
+  <div class="badges">
+    <span class="badge">v1 · Buzz when done</span>
+    <span class="badge">v2 · Tap to run</span>
+    <span class="badge">v2.5 · It reaches out</span>
+    <span class="badge">v3 · Walk away from anything</span>
+    <span class="badge">v4 · Debug loop collapses</span>
+    <span class="badge">v5 · Personal ops dashboard</span>
+  </div>
+  <div class="meta">Architecture document · Rev 2</div>
+</div>
+<h1>Mobile VS — Architecture</h1>
+<blockquote>Your phone as another screen in your VS Code setup. Not "SSH from a phone." The pitch is glanceability: kick off a build, walk away, get a buzz when it finishes; tap <code>npm test</code> from the couch without touching the keyboard. And when it matters — a stalled prompt, a failed test, a running build — the desktop reaches into your pocket and your wrist.</blockquote>
+<hr>
+<h2>1. Product principles</h2>
+<p>Three principles decide every scope call downstream.</p>
+<ol><li><strong>Glanceability beats power.</strong> The phone is a <em>secondary</em> screen. If a feature only pays off when the user stops what they're doing and pokes at the phone for 30 seconds, it's the wrong feature. Buzz-when-done is right. Tap-to-run is right. A full IDE on the phone is wrong.</li><li><strong>The phone knows what the desktop knows.</strong> No re-typing paths, no re-authenticating, no "which project is this again." Pair once, and the phone reflects the active workspace automatically.</li><li><strong>Zero surprises when the network dies.</strong> The phone is on cellular in an elevator. Everything must degrade gracefully — reconnect, replay missed events, no ghost states.</li></ol>
+<p>A fourth principle emerged once the extraordinary features (§11) landed in scope:</p>
+<ol><li><strong>The desktop reaches out; it does not wait to be checked.</strong> Widgets, complications, Live Activities, and prompt bridges all serve the same idea: the value comes from the phone <em>telling</em> you, not you <em>asking</em> the phone. If a feature requires opening the app to be useful, it is a fallback, not a headline.</li></ol>
+<hr>
+<h2>2. System shape</h2>
+<pre><code class="lang-">┌───────────────────────┐            ┌──────────────────────┐            ┌────────────────────┐
+│  VS Code Extension    │◄─── WSS ──►│    Relay Server      │◄─── WSS ──►│    Flutter App     │
+│  (TypeScript)         │            │    (Node + ws)       │            │    (Dart)          │
+│                       │            │                      │            │                    │
+│  • Shell hook         │            │  • Pairing           │            │  • Pairing (QR)    │
+│  • Script detection   │            │  • Session routing   │            │  • Command list    │
+│  • Command runner     │            │  • Event fan-out     │            │  • Quick actions   │
+│  • Prompt bridge      │            │  • Push dispatch     │            │  • Widget / watch  │
+│  • Nav / edit apply   │            │  • AI fix relay      │            │  • Live Activity   │
+└───────────────────────┘            └──────────┬───────────┘            └────────▲───────────┘
+                                                │                                 │
+                                                │  HTTPS                          │  APNs / FCM
+                                                └────────────────►┌───────────────┴──────────┐
+                                                                  │  Push provider (FCM)     │
+                                                                  └──────────────────────────┘
+</code></pre>
+<p>Two live channels:</p>
+<ul><li><strong>Teal (WSS, always on):</strong> structured events — command start/end, terminal I/O, quick-run requests, prompt bridges. Bidirectional.</li><li><strong>Amber (HTTPS + FCM push):</strong> side-channel that fires when a command finishes, a prompt stalls, or a Live Activity needs to update <em>and the phone app is backgrounded</em>. This is the "extra screen" payoff — the phone doesn't have to be foreground to buzz you.</li></ul>
+<p>The relay exists for one reason: your dev machine has no public IP. Both the extension and the phone dial <em>out</em> to the relay, so we sidestep NAT/port-forwarding entirely.</p>
+<hr>
+<h2>3. Protocol</h2>
+<p>Frozen at v1 — every new capability adds new message types rather than mutating old ones. All messages are JSON, one per WebSocket frame.</p>
+<h3>3.1 Envelope</h3>
+<pre><code class="lang-jsonc">{
+  "v": 1,               // protocol version
+  "id": "01H...",       // ULID; correlates requests → responses
+  "type": "cmd:start",  // see 3.2
+  "ts": 1730000000000,  // ms epoch, sender clock
+  "src": "ext" | "app" | "relay",
+  "payload": { /* type-specific */ }
+}
+</code></pre>
+<h3>3.2 Message types — v1 / v2</h3>
+<p> TABLE0 
+### 3.3 Message types — v2.5 and beyond</p>
+<p>Additions that unlock the "extraordinary" features (§11). Each is opt-in on the extension side.</p>
+<p> TABLE1 
+### 3.4 Ordering guarantee</p>
+<p>Per-terminal ordering is preserved by the relay (single processing loop per session). Cross-terminal ordering is not — the phone stitches by <code>ts</code> on receive.</p>
+<hr>
+<h2>4. Pairing & auth</h2>
+<p>The most security-sensitive path. Kept boring on purpose.</p>
+<ol><li>User runs <strong>Mobile VS: Pair Phone</strong> in VS Code.</li><li>Extension generates a 6-digit numeric code + a random 128-bit nonce, and calls the relay: <code>POST /pair/init { code, nonce, workspaceFingerprint }</code>.</li><li>Relay stores <code>{ code → { nonce, extSocketId } }</code> with a <strong>5-minute TTL</strong>.</li><li>VS Code shows the code (and a QR containing <code>{ relayUrl, code }</code>).</li><li>Phone scans QR or types the code, sends <code>pair:request { code }</code> over WS.</li><li>Relay matches, issues both sides a <code>deviceToken</code> (opaque 256-bit random), and emits <code>pair:complete</code> on both connections carrying the <em>other</em> peer's short id.</li><li>Both sides persist their <code>deviceToken</code> and use it in the <code>hello</code> frame on all future connections.</li></ol>
+<p>Tokens are revocable from VS Code: <strong>Mobile VS: Manage Devices</strong> → tap a device → relay is told to invalidate that token. Phone will refuse to reconnect and prompt for re-pairing.</p>
+<p>Threats considered:
+- <strong>Someone brute-forces the 6-digit code.</strong> Relay rate-limits <code>pair:request</code> at 5/min per IP; codes are 5-min TTL and single-use. 10^6 space with 5-min windows ≈ vanishingly small hit rate.
+- <strong>Relay operator is adversarial.</strong> Everything goes over WSS, but the operator sees plaintext bodies (necessary for routing). Live terminal output and AI fix diffs are the sensitive parts — we recommend self-hosting the relay for real work. The public relay is for personal use / demo only.
+- <strong>Command injection from phone.</strong> Phone can only invoke commands from an explicit allowlist (see §6.2) — never raw shell strings.
+- <strong>AI fix drops in bad code.</strong> All <code>edit:apply</code> messages surface a preview in VS Code and require explicit confirmation. Never auto-apply.</p>
+<hr>
+<h2>5. Sessions & routing</h2>
+<p>Each <code>deviceToken</code> maps to a <strong>device</strong>. Devices attach to a <strong>session</strong> identified by <code>workspaceFingerprint</code> (sha256 of workspace root path + git remote URL). One session = one desktop workspace + N paired phones. One phone can be paired to multiple workspaces (v5 multi-workspace).</p>
+<p>Relay in-memory state:</p>
+<pre><code class="lang-">sessions: Map&lt;workspaceFingerprint, {
+  ext: Socket | null,
+  phones: Set&lt;Socket&gt;,
+  lastEventCursor: number  // monotonic; used for replay-on-reconnect
+}&gt;
+
+devices: Map&lt;deviceToken, { kind: "ext" | "app", fingerprints: Set&lt;string&gt;, lastSeen }&gt;
+</code></pre>
+<p>On reconnect, a client sends <code>hello { deviceToken, sinceCursor }</code>. Relay replays any buffered events past that cursor (bounded ring buffer of ~500 events per session). Beyond the buffer → client gets a <code>state:resync</code> and re-requests <code>workspace:info</code> fresh.</p>
+<p>Nothing is persisted to disk on v1. The relay is stateless-on-restart on purpose — reduces attack surface, reduces ops. Pairings survive by virtue of the token living on the clients; the first <code>hello</code> after a relay restart re-registers.</p>
+<hr>
+<h2>6. Extension internals</h2>
+<h3>6.1 Shell integration</h3>
+<p>Uses <code>vscode.window.onDidStartTerminalShellExecution</code> and <code>onDidEndTerminalShellExecution</code>. VS Code hands us <code>commandLine</code> and <code>exitCode</code> for free — no pty parsing, no shell prompt sniffing. Works with any shell that has shell integration enabled (default in modern VS Code).</p>
+<p>For <strong>prompt detection</strong> (v3, §11.2) and <strong>live terminal streaming</strong> (deferred v5, §11.6), we don't hook the existing terminal — instead, we register a <code>TerminalProfileProvider</code> that spawns a <code>node-pty</code> process and duplicates bytes to a scanner + the relay. Users opt into this via a "Mobile VS Terminal" profile.</p>
+<h3>6.2 Command allowlist</h3>
+<p>Two sources, merged:</p>
+<ol><li><strong>Auto-detected</strong>, refreshed on workspace open:</li><li><code>package.json</code> → every entry in <code>scripts</code> becomes a runnable command.</li><li><code>Makefile</code> → parsed for top-level targets.</li><li><code>justfile</code> → parsed via <code>just --list --unsorted</code>.</li><li><strong>User-defined</strong>, in <code>.vscode/mobile-vs.json</code>:
+ CODE3 </li></ol>
+<p>The phone only sees <code>{ id, label }</code>. When it sends <code>cmd:run { id }</code>, the extension resolves the id to a run string locally — the phone never sees or sends raw shell.</p>
+<h3>6.3 Failure-tail buffer</h3>
+<p>The extension keeps a ring buffer of the last 40 lines of stdout per terminal. On <code>cmd:end</code> with a non-zero exit code, those lines are sent as a <code>cmd:tail</code> message, so the phone can show "your test failed with X" without needing to attach to the full stream. The same buffer feeds the AI fix flow (§11.3).</p>
+<h3>6.4 Nav & edit-apply bridge</h3>
+<p>When the phone sends <code>nav:goto { file, line }</code>, the extension calls <code>vscode.window.showTextDocument(uri, { selection: new Range(line, 0, line, 0) })</code>. <code>edit:apply</code> receives a unified diff, materializes it as a <code>WorkspaceEdit</code>, shows a diff preview via <code>vscode.commands.executeCommand("vscode.diff", ...)</code>, and only writes if the user confirms.</p>
+<hr>
+<h2>7. Flutter app internals</h2>
+<p>Screens:</p>
+<ul><li><strong>Pair</strong> — QR scanner (<code>mobile_scanner</code>) + manual code entry.</li><li><strong>Home</strong> — active workspace card (branch, dirty file count), a horizontal row of quick-command chips, and a scrolling list of recent commands with duration and exit code. Tapping a failed command reveals its <code>cmd:tail</code> and (v4) the "Ask AI to fix" button.</li><li><strong>Prompt</strong> — modal that pops when a <code>prompt:detected</code> arrives; shows the prompt text with Yes / No / Custom-input options; tap dispatches <code>prompt:response</code>.</li><li><strong>Terminal</strong> (v5) — <code>xterm.dart</code> widget fed by <code>term:data</code> frames, with an input row that sends keystrokes back.</li></ul>
+<p>Platform surfaces beyond the app itself:</p>
+<ul><li><strong>iOS home-screen widget</strong> (WidgetKit) — small/medium widget showing workspace name + last command status + tap-to-open.</li><li><strong>Android home-screen widget</strong> (Jetpack Glance) — same content, Material 3 styling.</li><li><strong>Apple Watch complication</strong> — corner + circular + rectangular complications rendered from the same widget snapshot.</li><li><strong>Wear OS tile / complication</strong> — parity with the Apple Watch offering.</li><li><strong>iOS Live Activity</strong> (ActivityKit + Dynamic Island) — running command with elapsed time and animated spinner; collapses into Dynamic Island when locked.</li><li><strong>Siri Shortcut / Google Assistant action</strong> — "Hey Siri, run tests on my dev machine" triggers <code>cmd:run</code> for a user-configured script.</li></ul>
+<p>State: <code>flutter_riverpod</code>. Persistent state (device token, last workspace snapshot, widget snapshot): <code>shared_preferences</code> (+ a platform-shared app group / ContentProvider for the widget). Push: <code>firebase_messaging</code>. WebSocket: <code>web_socket_channel</code>.</p>
+<h3>7.1 Background behavior</h3>
+<p>When the app is backgrounded:
+- WS is kept alive via a foreground service on Android for ≤5 minutes after last activity, then dropped.
+- After that, only push notifications wake the phone. Tapping the push resumes the WS.
+- iOS: no background WS. Push is the only mechanism. The <code>cmd:end</code> and <code>prompt:detected</code> events arrive as FCM data-messages and are hydrated by the app's push handler; Live Activities update via <code>ActivityKit</code> in a Notification Service Extension.</p>
+<hr>
+<h2>8. Versioned roadmap</h2>
+<p>Each version is a shippable slice. The MVP is v1 alone — the rest are earned. Each version has a <em>pitch</em> — the one sentence you'd use to describe why someone should install it today.</p>
+<h3>v1 — "Buzz when it's done" (MVP)</h3>
+<p><strong>Pitch:</strong> kick off a build in VS Code, walk away, get a buzz when it's done with the exit code.</p>
+<p><strong>Ship criteria:</strong> you can pair once, run <code>npm run build</code>, put your phone in your pocket, and the notification arrives on your phone with the exit code before you forget you kicked it off.</p>
+<ul><li>Extension: shell hook → <code>cmd:end</code> → relay → FCM push.</li><li>Relay: pairing, session routing, FCM dispatch.</li><li>App: pairing screen, home screen listing recent commands, push notifications.</li><li><strong>Not in v1:</strong> quick-run buttons, live terminal, output tail, widgets.</li></ul>
+<h3>v2 — "Tap to run"</h3>
+<p><strong>Pitch:</strong> run <code>npm test</code> from the couch without touching the keyboard.</p>
+<ul><li>Auto-detected commands from <code>package.json</code> scripts + Makefile + user overrides.</li><li>Quick-command chips in the app.</li><li><code>cmd:run</code> round-trip.</li><li>Failure-tail (<code>cmd:tail</code>) on non-zero exit.</li></ul>
+<h3>v2.5 — "It reaches out"</h3>
+<p><strong>Pitch:</strong> you never have to open the app. Your build status is on your home screen and your wrist.</p>
+<ul><li>iOS + Android home-screen widgets, both sizes.</li><li>Apple Watch complications (three sizes) + Wear OS tile.</li><li>iOS Live Activity + Dynamic Island for running commands.</li><li><code>activity:update</code> and <code>widget:snapshot</code> messages; extension emits both on cmd lifecycle.</li><li>Siri Shortcut / Google Assistant intent — trigger <code>cmd:run</code> for a saved script by voice.</li></ul>
+<p>See §11.1 for design details.</p>
+<h3>v3 — "Walk away from anything"</h3>
+<p><strong>Pitch:</strong> even scripts that ask questions can be answered from your pocket. No script is uninterruptible.</p>
+<ul><li>Mobile VS Terminal profile (node-pty wrapper) — opt-in.</li><li>Prompt detector — regex + shell heuristics (<code>[y/N]?</code>, <code>Password:</code>, <code>Continue? </code>, <code>Overwrite?</code>).</li><li><code>prompt:detected</code> push → phone modal with tappable answers → <code>prompt:response</code> writes to stdin.</li><li>Handles the "npm audit fix requires confirmation" and "git rebase --continue" class of stalls.</li></ul>
+<p>See §11.2 for design details.</p>
+<h3>v4 — "The debug loop collapses"</h3>
+<p><strong>Pitch:</strong> a build failed while you were walking the dog; by the time you sit back down, the fix is already staged.</p>
+<ul><li>AI fix request: phone sends <code>cmd:tail</code> + relevant file context to an LLM (via relay, using the user's own key).</li><li>Model returns a unified diff (<code>ai:fix-diff</code>).</li><li>Phone shows the diff inline; tap Accept → <code>edit:apply</code> → extension shows a VS Code diff preview → user hits ✓.</li><li>Stack-trace / test-failure parser: extension turns <code>file:line</code> mentions in <code>cmd:tail</code> into tappable rows.</li><li>Tap a row → <code>nav:goto</code> → your desktop cursor lands on the failing line.</li></ul>
+<p>See §11.3 and §11.4 for design details.</p>
+<h3>v5 — "Personal ops dashboard"</h3>
+<p><strong>Pitch:</strong> every machine you dev on — laptop, tower, cloud box — in one card. One glance sees them all.</p>
+<ul><li>One extension install per machine, one phone paired to N of them.</li><li>App root screen: a card per workspace (idle / running / last result).</li><li><code>session:switch</code> for the app to rebind between workspaces without re-pairing.</li><li>(Optional) Full live terminal streaming via <code>term:*</code> messages — no longer the headline, just there if you want it. Design in §11.6.</li></ul>
+<h3>Cut / demoted</h3>
+<ul><li><strong>Full live terminal mirroring</strong> was the old v3 headline. Demoted to an optional v5 feature. The prompt bridge (§11.2) delivers 90% of the "interact with running commands from your phone" value at 10% of the engineering cost. Anyone still wanting bytes-on-a-tiny-screen can opt into it in v5.</li></ul>
+<hr>
+<h2>9. Extraordinary features — deep dives</h2>
+<p>Each of these is what elevates Mobile VS from "nice utility" to "wait, it does <em>that</em>?". They share a DNA: they exploit the fact that the desktop knows exactly what's happening in your workspace and can reach into your pocket, wrist, or lock screen at the right moment.</p>
+<h3>9.1 Widgets, complications, Live Activities</h3>
+<p><strong>What it looks like.</strong> You unlock your phone. Without opening any app, the widget on your lock screen says <code>deye-battery-platform · build: passing · 2m ago</code>. You raise your wrist mid-build; the watch face shows a green dot. When a command starts running, an iOS Live Activity appears with the command name and an animated spinner; if you lock the phone, it collapses into the Dynamic Island. When the command ends, the Live Activity flips to its final state (green tick or red cross) and self-dismisses.</p>
+<p><strong>Why it's extraordinary.</strong> This is the <em>canonical</em> delivery of the "second screen" promise. Every other feature requires you to notice a notification or open the app. Widgets are ambient — the information is just <em>there</em> whenever your eyes land on the phone. Nobody has this for <em>local</em> dev.</p>
+<p><strong>How it works.</strong>
+- Extension emits <code>widget:snapshot</code> on every cmd lifecycle event: <code>{ workspaceName, status: "idle"|"running"|"passing"|"failing", lastCommand, lastResult, updatedAt }</code>.
+- App writes that snapshot to a platform-shared store (iOS App Group / Android shared preferences via a ContentProvider).
+- WidgetKit / Glance widget reads the snapshot and re-renders on a timer + explicit refresh (via <code>WidgetCenter.shared.reloadAllTimelines()</code> triggered from the FCM handler).
+- Apple Watch: the same snapshot syncs to the watch via <code>WatchConnectivity</code>, complications render from it.
+- Live Activity: <code>activity:update</code> messages are pushed to the phone as APNs data messages; the app's Notification Service Extension calls <code>Activity.update(ActivityContent(...))</code>.</p>
+<p><strong>Why it's cheap to build.</strong> No new backend. No new protocol beyond <code>widget:snapshot</code> and <code>activity:update</code>. All the mechanism is per-platform native code that reads a shared blob.</p>
+<h3>9.2 Interactive-prompt bridge</h3>
+<p><strong>What it looks like.</strong> You kick off <code>npm audit fix</code> and go make coffee. It hits <code>Do you want to continue? [y/N]</code> and would normally stall forever. Instead, your phone buzzes: a modal shows the prompt text with big <strong>Yes</strong> and <strong>No</strong> buttons (and a <strong>Custom</strong> row for anything freeform). You tap Yes. The script continues. You never went back to the desk.</p>
+<p><strong>Why it's extraordinary.</strong> It closes the one hole in the "walk away from your build" pitch. Right now, any script that might ask a question is uninterruptible — you have to sit and watch. With the prompt bridge, <em>no script is uninterruptible</em>. That reframes the whole product from "notifier" to "remote operator."</p>
+<p><strong>How it works.</strong>
+- User opts into the <strong>Mobile VS Terminal</strong> profile (a <code>TerminalProfileProvider</code> in the extension) for scripts they want bridged. Or the extension can offer to relaunch the last failed command through it.
+- The extension spawns the shell via <code>node-pty</code> and scans stdout for prompt patterns: <code>? [y/N]</code>, <code>? [Y/n]</code>, <code>[y/n]?</code>, <code>Password:</code>, <code>? </code> at end of line with no newline for >2s, plus a user-extendable list.
+- On match, extension emits <code>prompt:detected { terminalId, prompt, suggestions: ["y", "n"] }</code> and stops emitting tail lines until responded.
+- Phone shows a modal (foreground) or high-priority push (background). Tapping an option sends <code>prompt:response { terminalId, answer }</code>.
+- Extension writes <code>answer + "\n"</code> to the pty stdin.</p>
+<p><strong>Failure mode.</strong> If the phone doesn't respond within a configurable timeout (default 5 min), the extension writes the "safe" default (whatever the prompt indicates as capital-letter default, e.g. <code>N</code> for <code>[y/N]</code>) or kills the process. Behavior chosen per-script in <code>mobile-vs.json</code>.</p>
+<h3>9.3 AI fix with one-tap apply</h3>
+<p><strong>What it looks like.</strong> Your integration tests fail. You get the usual push. You tap through to the command; there's a new button: <strong>Ask AI for a fix</strong>. Ten seconds later, the phone shows a unified diff — three-line change to <code>services/orderProcessor.ts</code> — with syntax colouring and a plain-English summary above it. You tap Accept. On your desktop, VS Code opens a diff view; you glance, hit ✓, and the change lands. Total time from failure notification to fix in the editor: under a minute, without ever sitting down.</p>
+<p><strong>Why it's extraordinary.</strong> Every dev tool with an AI assistant expects you to <em>ask</em> it something in the IDE. Mobile VS flips it: the AI proactively shows up where the failure was noticed (your phone), and the <em>apply</em> happens back in the IDE with full preview. It collapses the four-step debug loop — read error, switch context, try fix, rerun — into two taps.</p>
+<p><strong>How it works.</strong>
+- Phone sends <code>ai:fix-request { commandTail, workspaceFingerprint, filePaths }</code> to the relay.
+- Relay proxies to the user's chosen LLM (their own API key stored per-device on the phone).
+- Extension pre-emptively sends a "context bundle" — file contents mentioned in the tail — to the relay when a failure happens, so the AI has code to reason about.
+- Model returns a structured response: <code>{ summary, changes: [{ file, unifiedDiff }] }</code>.
+- Phone renders it; user taps Accept; <code>edit:apply</code> flows to extension.
+- Extension materializes the <code>WorkspaceEdit</code>, opens a diff preview, and waits for the user's explicit ✓ before saving. Never auto-applies.</p>
+<p><strong>Guardrails.</strong> The model never gets <code>.env</code>, secrets, or anything outside the workspace root. The user configures allowed file globs. Every fix is diff-previewed before write.</p>
+<h3>9.4 Test-failure teleporter</h3>
+<p><strong>What it looks like.</strong> A test suite fails. Your phone shows the usual failure-tail, but with tappable <code>Order.test.ts:47</code> and <code>Order.test.ts:81</code> rows extracted from the output. You tap one; your VS Code cursor jumps to that exact line, ready for you to look when you're back at the desk. If you tap two rows, both are opened in the editor's tab strip.</p>
+<p><strong>Why it's extraordinary.</strong> It turns the phone into a <em>spatial navigator</em> for your desktop codebase — the opposite of how anyone thinks about phones. You can triage a failure on the walk back to your desk and by the time you sit down, the right files are already open at the right lines.</p>
+<p><strong>How it works.</strong>
+- Extension parses <code>cmd:tail</code> for <code>file:line</code> patterns matching known test-runner outputs (Jest / Vitest / pytest / go test / RSpec). Each match is included in the <code>cmd:tail</code> payload as a structured <code>hits: [{ file, line, snippet }]</code> field.
+- Phone renders each hit as a tappable row inside the failure-tail card.
+- Tapping sends <code>nav:goto { file, line }</code> → extension calls <code>vscode.window.showTextDocument</code>.</p>
+<h3>9.5 Multi-workspace dashboard</h3>
+<p><strong>What it looks like.</strong> You have three paired workspaces: your laptop's <code>web</code>, your tower's <code>data-pipeline</code>, and a cloud dev box's <code>infra</code>. The app's root screen is a stack of three cards. <code>web</code> is idle. <code>data-pipeline</code> is running (30-min test suite, spinner spinning). <code>infra</code> shows a red cross from a failure 5m ago. You tap <code>data-pipeline</code> → the whole app switches to its context; you can see its scripts, its recent commands, its tail.</p>
+<p><strong>Why it's extraordinary.</strong> For anyone with more than one dev environment (which is most people once they have a work machine plus a personal machine), this is a personal mini-CI dashboard. Nobody offers this because nobody thinks about dev environments as things that can be observed from <em>outside</em>.</p>
+<p><strong>How it works.</strong>
+- Each extension install creates its own <code>workspaceFingerprint</code> at pairing time. A single phone's <code>deviceToken</code> can be associated with multiple fingerprints.
+- Relay tracks <code>devices: Map&lt;token, { fingerprints: Set }&gt;</code>; on <code>hello</code>, relay sends <code>workspace:list</code> to the phone with online/offline flags for each paired workspace.
+- <code>session:switch { fingerprint }</code> rebinds the app's routing target; the relay stops forwarding events from the old workspace and starts forwarding from the new one.
+- Widget + watch can be configured to show one workspace or an aggregate ("2/3 idle, 1 running").</p>
+<h3>9.6 Live terminal (demoted)</h3>
+<p><strong>What it looks like.</strong> Same as any SSH-on-phone experience. Not the point of this product.</p>
+<p><strong>Why it's demoted.</strong> It costs a lot to build (a real terminal emulator on both sides, bidirectional byte pumping, resize handling, ANSI parsing) and only shines in a narrow case: I want to <em>type into</em> a running command from my phone. The prompt bridge (§9.2) handles the common variant of that (answer y/N prompts). Everything else — kicking off commands, seeing what's running, getting failure tails, applying fixes — is served better by higher-level flows.</p>
+<p><strong>Kept as an opt-in v5 feature</strong> for the rare "SSH-on-my-phone" case. Implementation: <code>node-pty</code> on the extension side, <code>xterm.dart</code> on the app side, <code>term:attach</code>/<code>term:data</code>/<code>term:detach</code> protocol messages.</p>
+<hr>
+<h2>10. Non-goals</h2>
+<p>Listed explicitly so scope creep dies fast:</p>
+<ul><li><strong>Not</strong> a mobile IDE. No code editing on the phone. Ever. AI-suggested edits happen on the <em>desktop</em> via diff-preview, initiated from the phone.</li><li><strong>Not</strong> SSH. If you want a shell on your phone, use Termius. Mobile VS is bound to your desktop's context; live terminal is a v5 opt-in, not the pitch.</li><li><strong>Not</strong> a team tool. One dev, N of their own phones and machines. No sharing, no auth beyond device tokens.</li><li><strong>Not</strong> persistent history. What runs, runs. If you want durable logs, use a real logging system.</li><li><strong>Not</strong> a CI dashboard. Multi-workspace (§9.5) shows <em>your local dev machines</em>, not GitHub Actions or Jenkins. Deliberate — those already have good dashboards; local dev doesn't.</li></ul>
+<hr>
+<h2>11. Open questions</h2>
+<ul><li>Should the phone be able to <em>type</em> into a running command (stdin) beyond prompts, or only start / kill / answer prompts? (Leaning: prompt bridge in v3 handles the 90%; full stdin belongs to the v5 live terminal opt-in.)</li><li>Quick commands: fuzzy-search in a giant list, or keep it to a chip row of the top N? (Chip row for glanceability; long-press → full list.)</li><li>Push provider: FCM only, or add OneSignal for easier self-hosting? (Ship FCM first; OneSignal iff self-hosters ask.)</li><li>AI provider: user's own key vs a hosted proxy? (User's key. Anything hosted is a data-egress concern for source code.)</li><li>Live Activity fidelity on Android: no direct equivalent. Do we approximate with a persistent notification, or ship the feature iOS-only in v2.5 and revisit? (Persistent notification with rich content is fine; ship both.)</li></ul>
+</body>
+</html>

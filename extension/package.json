@@ -1,0 +1,64 @@
+{
+  "name": "mobile-vs",
+  "displayName": "Mobile VS",
+  "description": "Your phone as another screen in your VS Code setup — quick-run commands and push notifications when they finish.",
+  "version": "0.1.0",
+  "publisher": "buddhabhushan",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "mobileVs.pairDevice", "title": "Mobile VS: Pair Phone" },
+      { "command": "mobileVs.showStatus", "title": "Mobile VS: Show Connection Status" },
+      { "command": "mobileVs.manageDevices", "title": "Mobile VS: Manage Paired Devices" },
+      { "command": "mobileVs.refreshScripts", "title": "Mobile VS: Refresh Command List" }
+    ],
+    "configuration": {
+      "title": "Mobile VS",
+      "properties": {
+        "mobileVs.relayUrl": {
+          "type": "string",
+          "default": "ws://localhost:8787",
+          "description": "WebSocket URL of the Mobile VS relay server. Defaults to the local dev relay; change for production."
+        },
+        "mobileVs.notifyOnExitCode": {
+          "type": "string",
+          "enum": ["always", "failure", "never"],
+          "default": "always",
+          "description": "When to push a notification after a terminal command finishes."
+        },
+        "mobileVs.tailLines": {
+          "type": "number",
+          "default": 40,
+          "description": "How many trailing lines of output to send on command failure."
+        },
+        "mobileVs.allowRawCommands": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow the phone to run arbitrary shell strings, not just entries from the workspace allowlist. Off by default."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "node scripts/test.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "ulid": "^2.3.0",
+    "ws": "^8.16.0"
+  }
+}
